@@ -1,0 +1,29 @@
+<!-- Reports & Dashboard Page -->
+<div class="page-scroll">
+    <div class="page-header">
+        <h1 class="page-title">Reports</h1>
+    </div>
+
+    <!-- Report tabs -->
+    <div class="px-4 py-2 border-bottom" style="border-color:var(--vt-border) !important;">
+        <div class="d-flex justify-content-between align-items-center">
+            <ul class="vt-tabs" id="reportTabs">
+                <li class="vt-tab active" data-tab="dashboard" onclick="Reports.switchTab('dashboard')">Dashboard</li>
+                <li class="vt-tab" data-tab="sales" onclick="Reports.switchTab('sales')">Sales</li>
+                <li class="vt-tab" data-tab="stylists" onclick="Reports.switchTab('stylists')">Stylists</li>
+                <li class="vt-tab" data-tab="services" onclick="Reports.switchTab('services')">Services</li>
+                <li class="vt-tab" data-tab="clients" onclick="Reports.switchTab('clients')">Clients</li>
+                <li class="vt-tab" data-tab="pnl" onclick="Reports.switchTab('pnl')">Profit & Loss</li>
+            </ul>
+            <div class="filter-bar d-none" id="reportDateFilter">
+                <input type="date" class="form-control" id="reportFrom">
+                <input type="date" class="form-control" id="reportTo">
+                <button class="btn btn-sm btn-gold" onclick="Reports.loadTab()"><i class="bi bi-arrow-clockwise"></i></button>
+            </div>
+        </div>
+    </div>
+
+    <div class="page-body" id="reportContent">
+        <div class="text-center py-5"><div class="spinner-border text-gold"></div></div>
+    </div>
+</div>

@@ -1,0 +1,22 @@
+{
+    "name": "Viva Trends POS",
+    "short_name": "Viva POS",
+    "description": "Viva Trends Salon & Spa — Point of Sale",
+    "start_url": "/",
+    "display": "standalone",
+    "background_color": "#0D0D0D",
+    "theme_color": "#D4A843",
+    "orientation": "any",
+    "icons": [
+        {
+            "src": "/assets/img/icon-192.png",
+            "sizes": "192x192",
+            "type": "image/png"
+        },
+        {
+            "src": "/assets/img/icon-512.png",
+            "sizes": "512x512",
+            "type": "image/png"
+        }
+    ]
+}

@@ -1,0 +1,563 @@
+/**
+ * Viva Trends POS — Point of Sale Screen Logic
+ */
+
+const POS = {
+    items: [],          // Current order items
+    catalog: [],        // All services/products
+    clients: [],        // Client list for dropdown
+    selectedCategory: 'all',
+
+    init() {
+        this.items = [];
+        this.loadCatalog();
+        this.loadClients();
+        this.loadParkedCount();
+        this.bindEvents();
+        this.renderOrder();
+    },
+
+    // ===== Data Loading =====
+
+    async loadCatalog() {
+        try {
+            const resp = await App.api('services', { action: 'catalog' }, 'GET');
+            if (resp.success) {
+                this.catalog = resp.items;
+                this.renderCatalog();
+            }
+        } catch (e) {
+            console.error('Failed to load catalog', e);
+        }
+    },
+
+    async loadClients() {
+        try {
+            const resp = await App.api('clients', { action: 'list', limit: 500 }, 'GET');
+            if (resp.success) {
+                this.clients = resp.clients;
+                this.populateClientDropdown();
+            }
+        } catch (e) {}
+    },
+
+    async loadParkedCount() {
+        try {
+            const resp = await App.api('orders', { action: 'parked' }, 'GET');
+            if (resp.success) {
+                const count = resp.orders.length;
+                const badge = document.getElementById('parkedCount');
+                if (badge) {
+                    badge.textContent = count;
+                    badge.classList.toggle('d-none', count === 0);
+                }
+            }
+        } catch (e) {}
+    },
+
+    populateClientDropdown() {
+        const sel = document.getElementById('orderClient');
+        if (!sel) return;
+        const current = sel.value;
+        sel.innerHTML = '<option value="">Walk-in (no client)</option>';
+        this.clients.forEach(c => {
+            sel.innerHTML += `<option value="${c.id}">${c.name}${c.phone ? ' (' + c.phone + ')' : ''}</option>`;
+        });
+        sel.value = current;
+    },
+
+    // ===== Rendering =====
+
+    renderCatalog() {
+        const grid = document.getElementById('catalogGrid');
+        if (!grid) return;
+
+        const search = (document.getElementById('catalogSearch')?.value || '').toLowerCase();
+        const catId = this.selectedCategory;
+
+        const filtered = this.catalog.filter(item => {
+            const matchSearch = !search || item.name.toLowerCase().includes(search);
+            const matchCat = catId === 'all' || String(item.category_id) === String(catId);
+            return matchSearch && matchCat;
+        });
+
+        if (filtered.length === 0) {
+            grid.innerHTML = `
+                <div class="empty-state" style="grid-column:1/-1;">
+                    <i class="bi bi-search"></i>
+                    <p>No items found</p>
+                </div>`;
+            return;
+        }
+
+        grid.innerHTML = filtered.map(item => {
+            const icon = item.type === 'product' ? '📦' :
+                         item.category_name?.includes('Hair') ? '💇‍♀️' :
+                         item.category_name?.includes('Beauty') ? '💄' :
+                         item.category_name?.includes('Nail') ? '💅' :
+                         item.category_name?.includes('Spa') ? '🧖‍♀️' :
+                         item.category_name?.includes('Drink') ? '🥤' : '✨';
+
+            return `
+                <div class="service-card" data-id="${item.id}" data-type="${item.type}" onclick="POS.addItem(${item.id})">
+                    <span class="card-icon">${icon}</span>
+                    <div class="card-name">${item.name}</div>
+                    <div class="card-price">${App.money(item.price)}</div>
+                </div>`;
+        }).join('');
+    },
+
+    renderOrder() {
+        const list = document.getElementById('orderItemsList');
+        const empty = document.getElementById('orderEmpty');
+        const btnCheckout = document.getElementById('btnCheckout');
+        const btnPark = document.getElementById('btnParkOrder');
+
+        if (!list) return;
+
+        if (this.items.length === 0) {
+            list.innerHTML = '';
+            if (empty) {
+                empty.style.display = 'flex';
+                list.appendChild(empty);
+            }
+            if (btnCheckout) btnCheckout.disabled = true;
+            if (btnPark) btnPark.disabled = true;
+            this.updateTotals();
+            return;
+        }
+
+        if (empty) empty.style.display = 'none';
+        if (btnCheckout) btnCheckout.disabled = false;
+        if (btnPark) btnPark.disabled = false;
+
+        const stylists = window._posData?.stylists || [];
+
+        list.innerHTML = this.items.map((item, idx) => {
+            const stylistOptions = stylists.map(s =>
+                `<option value="${s.id}" ${item.stylist_id == s.id ? 'selected' : ''}>${s.name}</option>`
+            ).join('');
+
+            return `
+                <div class="order-item">
+                    <div class="order-item-info">
+                        <div class="order-item-name">${item.name}</div>
+                        <div class="order-item-meta">
+                            <select class="stylist-select" onchange="POS.setStylist(${idx}, this.value)">
+                                <option value="">Assign stylist</option>
+                                ${stylistOptions}
+                            </select>
+                        </div>
+                    </div>
+                    <div class="order-item-price">${App.money(item.unit_price * item.qty)}</div>
+                    <div class="order-item-actions">
+                        <div class="qty-control">
+                            <button onclick="POS.changeQty(${idx}, -1)"><i class="bi bi-dash"></i></button>
+                            <span class="qty-value">${item.qty}</span>
+                            <button onclick="POS.changeQty(${idx}, 1)"><i class="bi bi-plus"></i></button>
+                        </div>
+                        <button class="btn-remove-item" onclick="POS.removeItem(${idx})">
+                            <i class="bi bi-x"></i>
+                        </button>
+                    </div>
+                </div>`;
+        }).join('');
+
+        this.updateTotals();
+    },
+
+    updateTotals() {
+        const subtotal = this.items.reduce((sum, i) => sum + (i.unit_price * i.qty), 0);
+        const discType = document.getElementById('discountType')?.value || '';
+        const discVal = parseFloat(document.getElementById('discountValue')?.value) || 0;
+
+        let discount = 0;
+        if (discType === 'percent' && discVal > 0) {
+            discount = subtotal * (discVal / 100);
+        } else if (discType === 'fixed' && discVal > 0) {
+            discount = discVal;
+        }
+
+        const total = Math.max(0, subtotal - discount);
+
+        const elSub = document.getElementById('orderSubtotal');
+        const elDisc = document.getElementById('orderDiscount');
+        const elDiscRow = document.getElementById('discountDisplay');
+        const elTotal = document.getElementById('orderTotal');
+
+        if (elSub) elSub.textContent = App.money(subtotal);
+        if (elTotal) elTotal.textContent = App.money(total);
+
+        if (discount > 0) {
+            if (elDisc) elDisc.textContent = '- ' + App.money(discount);
+            if (elDiscRow) elDiscRow.classList.remove('d-none');
+        } else {
+            if (elDiscRow) elDiscRow.classList.add('d-none');
+        }
+    },
+
+    // ===== Item Actions =====
+
+    addItem(catalogId) {
+        const item = this.catalog.find(c => c.id === catalogId);
+        if (!item) return;
+
+        // Check if already in order → increment qty
+        const existing = this.items.find(i => i.item_id === item.id && i.item_type === item.type);
+        if (existing) {
+            existing.qty++;
+        } else {
+            this.items.push({
+                item_id: item.id,
+                item_type: item.type,
+                item_name: item.name,
+                name: item.name,
+                unit_price: item.price,
+                qty: 1,
+                stylist_id: null,
+                notes: ''
+            });
+        }
+
+        // Tap animation
+        const card = document.querySelector(`.service-card[data-id="${catalogId}"]`);
+        if (card) {
+            card.classList.add('tapped');
+            setTimeout(() => card.classList.remove('tapped'), 300);
+        }
+
+        this.renderOrder();
+    },
+
+    removeItem(idx) {
+        this.items.splice(idx, 1);
+        this.renderOrder();
+    },
+
+    changeQty(idx, delta) {
+        const item = this.items[idx];
+        if (!item) return;
+
+        item.qty += delta;
+        if (item.qty <= 0) {
+            this.items.splice(idx, 1);
+        }
+
+        this.renderOrder();
+    },
+
+    setStylist(idx, stylistId) {
+        if (this.items[idx]) {
+            this.items[idx].stylist_id = stylistId || null;
+        }
+    },
+
+    clearOrder() {
+        this.items = [];
+        document.getElementById('discountType').value = '';
+        document.getElementById('discountValue').value = '';
+        document.getElementById('orderClient').value = '';
+        this.renderOrder();
+    },
+
+    // ===== Checkout =====
+
+    openCheckout() {
+        if (this.items.length === 0) return;
+
+        const subtotal = this.items.reduce((sum, i) => sum + (i.unit_price * i.qty), 0);
+        const discType = document.getElementById('discountType')?.value || '';
+        const discVal = parseFloat(document.getElementById('discountValue')?.value) || 0;
+        let discount = 0;
+        if (discType === 'percent') discount = subtotal * (discVal / 100);
+        else if (discType === 'fixed') discount = discVal;
+        const total = Math.max(0, subtotal - discount);
+
+        document.getElementById('checkoutTotal').textContent = App.money(total);
+        document.getElementById('splitPayment').checked = false;
+        document.getElementById('splitPaymentInputs').classList.add('d-none');
+        document.getElementById('tipAmount').value = '';
+        document.getElementById('tipStylist').value = '';
+        document.getElementById('orderNote').value = '';
+        document.getElementById('splitMpesa').value = '';
+        document.getElementById('splitCash').value = '';
+        document.getElementById('splitCard').value = '';
+
+        // Reset payment method selection
+        document.querySelectorAll('#paymentMethods .payment-method-btn').forEach(b => b.classList.remove('selected'));
+        document.querySelector('#paymentMethods [data-method="mpesa"]')?.classList.add('selected');
+
+        const modal = new bootstrap.Modal(document.getElementById('checkoutModal'));
+        modal.show();
+    },
+
+    getSelectedPaymentMethod() {
+        return document.querySelector('#paymentMethods .payment-method-btn.selected')?.dataset.method || 'cash';
+    },
+
+    async completeSale() {
+        const subtotal = this.items.reduce((sum, i) => sum + (i.unit_price * i.qty), 0);
+        const discType = document.getElementById('discountType')?.value || '';
+        const discVal = parseFloat(document.getElementById('discountValue')?.value) || 0;
+        let discount = 0;
+        if (discType === 'percent') discount = subtotal * (discVal / 100);
+        else if (discType === 'fixed') discount = discVal;
+        const total = Math.max(0, subtotal - discount);
+
+        const isSplit = document.getElementById('splitPayment')?.checked;
+        let payments = [];
+
+        if (isSplit) {
+            const mpesa = parseFloat(document.getElementById('splitMpesa')?.value) || 0;
+            const cash = parseFloat(document.getElementById('splitCash')?.value) || 0;
+            const card = parseFloat(document.getElementById('splitCard')?.value) || 0;
+            const sum = mpesa + cash + card;
+
+            if (Math.abs(sum - total) > 1) {
+                App.toast('Split amounts must equal the total (' + App.money(total) + ')', 'error');
+                return;
+            }
+
+            if (mpesa > 0) payments.push({ method: 'mpesa', amount: mpesa });
+            if (cash > 0)  payments.push({ method: 'cash', amount: cash });
+            if (card > 0)  payments.push({ method: 'card', amount: card });
+        } else {
+            payments = [{ method: this.getSelectedPaymentMethod(), amount: total }];
+        }
+
+        const orderData = {
+            action: 'create',
+            items: this.items,
+            client_id: document.getElementById('orderClient')?.value || null,
+            discount_type: discType || null,
+            discount_value: discVal,
+            tip_amount: parseFloat(document.getElementById('tipAmount')?.value) || 0,
+            tip_stylist_id: document.getElementById('tipStylist')?.value || null,
+            payments: payments,
+            notes: document.getElementById('orderNote')?.value || '',
+            status: 'completed'
+        };
+
+        const btn = document.getElementById('btnCompleteSale');
+        btn.disabled = true;
+        btn.innerHTML = '<span class="spinner-border spinner-border-sm me-2"></span>Processing...';
+
+        try {
+            const resp = await App.api('orders', orderData, 'POST');
+            if (resp.success) {
+                bootstrap.Modal.getInstance(document.getElementById('checkoutModal'))?.hide();
+                App.toast(`Sale complete! Order ${resp.order_number}`, 'success');
+                this.clearOrder();
+            } else {
+                App.toast(resp.error || 'Failed to complete sale', 'error');
+            }
+        } catch (e) {
+            App.toast('Connection error', 'error');
+        } finally {
+            btn.disabled = false;
+            btn.innerHTML = '<i class="bi bi-check-circle me-2"></i>Complete Sale';
+        }
+    },
+
+    // ===== Park Order =====
+
+    async parkOrder() {
+        if (this.items.length === 0) return;
+
+        const subtotal = this.items.reduce((sum, i) => sum + (i.unit_price * i.qty), 0);
+        const discType = document.getElementById('discountType')?.value || '';
+        const discVal = parseFloat(document.getElementById('discountValue')?.value) || 0;
+
+        const orderData = {
+            action: 'create',
+            items: this.items,
+            client_id: document.getElementById('orderClient')?.value || null,
+            discount_type: discType || null,
+            discount_value: discVal,
+            payments: [],
+            notes: '',
+            status: 'parked'
+        };
+
+        try {
+            const resp = await App.api('orders', orderData, 'POST');
+            if (resp.success) {
+                App.toast('Order parked', 'info');
+                this.clearOrder();
+                this.loadParkedCount();
+            } else {
+                App.toast(resp.error || 'Failed to park order', 'error');
+            }
+        } catch (e) {
+            App.toast('Connection error', 'error');
+        }
+    },
+
+    // ===== Parked Orders =====
+
+    async showParkedOrders() {
+        try {
+            const resp = await App.api('orders', { action: 'parked' }, 'GET');
+            const list = document.getElementById('parkedList');
+            if (!resp.success || resp.orders.length === 0) {
+                list.innerHTML = '<div class="text-center text-muted-custom py-4">No parked orders</div>';
+            } else {
+                list.innerHTML = resp.orders.map(o => `
+                    <div class="d-flex align-items-center justify-content-between p-2 mb-2 rounded" style="background:var(--vt-surface);">
+                        <div>
+                            <div class="fw-semibold" style="font-size:14px;">${o.order_number}</div>
+                            <div style="font-size:12px; color:var(--vt-text-muted);">
+                                ${o.client_name || 'Walk-in'} · ${App.money(o.total)}
+                            </div>
+                        </div>
+                        <button class="btn btn-sm btn-gold" onclick="POS.resumeParked(${o.id})">Resume</button>
+                    </div>
+                `).join('');
+            }
+            new bootstrap.Modal(document.getElementById('parkedModal')).show();
+        } catch (e) {}
+    },
+
+    async resumeParked(orderId) {
+        try {
+            const resp = await App.api('orders', { action: 'get', id: orderId }, 'GET');
+            if (resp.success) {
+                const order = resp.order;
+                this.items = order.items.map(i => ({
+                    item_id: i.item_id,
+                    item_type: i.item_type,
+                    item_name: i.item_name,
+                    name: i.item_name,
+                    unit_price: i.unit_price,
+                    qty: i.qty,
+                    stylist_id: i.stylist_id,
+                    notes: i.notes || ''
+                }));
+
+                // Set client
+                if (order.client_id) {
+                    document.getElementById('orderClient').value = order.client_id;
+                }
+
+                // Void the parked order so we can re-create it
+                await App.api('orders', { action: 'void', id: orderId, reason: 'Resumed' }, 'POST');
+
+                bootstrap.Modal.getInstance(document.getElementById('parkedModal'))?.hide();
+                this.renderOrder();
+                this.loadParkedCount();
+                App.toast('Order resumed', 'info');
+            }
+        } catch (e) {
+            App.toast('Failed to resume order', 'error');
+        }
+    },
+
+    // ===== Quick Add Client =====
+
+    async quickAddClient() {
+        const name = document.getElementById('qcName')?.value.trim();
+        const phone = document.getElementById('qcPhone')?.value.trim();
+
+        if (!name) {
+            App.toast('Client name is required', 'error');
+            return;
+        }
+
+        try {
+            const resp = await App.api('clients', { action: 'create', name, phone }, 'POST');
+            if (resp.success) {
+                bootstrap.Modal.getInstance(document.getElementById('quickClientModal'))?.hide();
+                await this.loadClients();
+                document.getElementById('orderClient').value = resp.client_id;
+                document.getElementById('qcName').value = '';
+                document.getElementById('qcPhone').value = '';
+                App.toast('Client added', 'success');
+            } else {
+                App.toast(resp.error || 'Failed to add client', 'error');
+            }
+        } catch (e) {
+            App.toast('Connection error', 'error');
+        }
+    },
+
+    // ===== Event Binding =====
+
+    bindEvents() {
+        // Category tabs
+        document.getElementById('categoryTabs')?.addEventListener('click', (e) => {
+            const tab = e.target.closest('.category-tab');
+            if (!tab) return;
+            document.querySelectorAll('.category-tab').forEach(t => t.classList.remove('active'));
+            tab.classList.add('active');
+            this.selectedCategory = tab.dataset.category;
+            this.renderCatalog();
+        });
+
+        // Search
+        document.getElementById('catalogSearch')?.addEventListener('input',
+            App.debounce(() => this.renderCatalog(), 200)
+        );
+
+        // Checkout button
+        document.getElementById('btnCheckout')?.addEventListener('click', () => this.openCheckout());
+
+        // Complete sale
+        document.getElementById('btnCompleteSale')?.addEventListener('click', () => this.completeSale());
+
+        // Park order
+        document.getElementById('btnParkOrder')?.addEventListener('click', () => this.parkOrder());
+
+        // Clear order
+        document.getElementById('btnClearOrder')?.addEventListener('click', async () => {
+            if (this.items.length === 0) return;
+            const ok = await App.confirm('Clear all items from the current order?');
+            if (ok) this.clearOrder();
+        });
+
+        // Payment method toggle
+        document.getElementById('paymentMethods')?.addEventListener('click', (e) => {
+            const btn = e.target.closest('.payment-method-btn');
+            if (!btn) return;
+            document.querySelectorAll('#paymentMethods .payment-method-btn').forEach(b => b.classList.remove('selected'));
+            btn.classList.add('selected');
+        });
+
+        // Split payment toggle
+        document.getElementById('splitPayment')?.addEventListener('change', (e) => {
+            document.getElementById('splitPaymentInputs').classList.toggle('d-none', !e.target.checked);
+            document.getElementById('paymentMethods').classList.toggle('d-none', e.target.checked);
+        });
+
+        // Split payment remaining calculation
+        ['splitMpesa', 'splitCash', 'splitCard'].forEach(id => {
+            document.getElementById(id)?.addEventListener('input', () => {
+                const total = this.items.reduce((s, i) => s + (i.unit_price * i.qty), 0);
+                const discType = document.getElementById('discountType')?.value || '';
+                const discVal = parseFloat(document.getElementById('discountValue')?.value) || 0;
+                let discount = 0;
+                if (discType === 'percent') discount = total * (discVal / 100);
+                else if (discType === 'fixed') discount = discVal;
+                const orderTotal = total - discount;
+
+                const paid = (parseFloat(document.getElementById('splitMpesa')?.value) || 0) +
+                             (parseFloat(document.getElementById('splitCash')?.value) || 0) +
+                             (parseFloat(document.getElementById('splitCard')?.value) || 0);
+                const remaining = Math.max(0, orderTotal - paid);
+                document.getElementById('splitRemaining').textContent = App.money(remaining);
+            });
+        });
+
+        // Discount changes
+        document.getElementById('discountType')?.addEventListener('change', () => this.updateTotals());
+        document.getElementById('discountValue')?.addEventListener('input', () => this.updateTotals());
+
+        // Parked orders
+        document.getElementById('btnParkedOrders')?.addEventListener('click', () => this.showParkedOrders());
+
+        // Quick add client
+        document.getElementById('btnQuickAddClient')?.addEventListener('click', () => {
+            new bootstrap.Modal(document.getElementById('quickClientModal')).show();
+        });
+        document.getElementById('btnSaveQuickClient')?.addEventListener('click', () => this.quickAddClient());
+    }
+};
