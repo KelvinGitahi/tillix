@@ -66,6 +66,10 @@ const App = {
             container.innerHTML = html;
             container.scrollTop = 0;
 
+            // Re-execute any <script> tags injected via innerHTML
+            // (browsers deliberately skip them when using innerHTML)
+            this.execScripts(container);
+
             // Update sidebar active state
             this.setActiveNav(page);
             this.currentPage = page;
@@ -278,6 +282,27 @@ const App = {
             });
 
             bsModal.show();
+        });
+    },
+
+    /**
+     * Re-execute <script> tags that were injected via innerHTML.
+     * Browsers intentionally skip them; we clone each into a live <script>
+     * element and append it so the JS engine picks it up.
+     */
+    execScripts(container) {
+        const scripts = container.querySelectorAll('script');
+        scripts.forEach(orig => {
+            const live = document.createElement('script');
+            // Copy all attributes (e.g. src, type, defer)
+            Array.from(orig.attributes).forEach(attr =>
+                live.setAttribute(attr.name, attr.value)
+            );
+            // Copy inline source
+            if (!orig.src) {
+                live.textContent = orig.textContent;
+            }
+            orig.replaceWith(live);
         });
     },
 
