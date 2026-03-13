@@ -47,14 +47,29 @@ CREATE TABLE IF NOT EXISTS services (
 CREATE TABLE IF NOT EXISTS products (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
     category_id INTEGER,
+    supplier_id INTEGER,
     name TEXT NOT NULL,
     cost_price REAL DEFAULT 0,
     sell_price REAL NOT NULL,
     stock_qty INTEGER DEFAULT 0,
-    low_stock_threshold INTEGER DEFAULT 5,
+    reorder_level INTEGER DEFAULT 0,
     is_active INTEGER NOT NULL DEFAULT 1,
     created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
-    FOREIGN KEY (category_id) REFERENCES categories(id)
+    FOREIGN KEY (category_id) REFERENCES categories(id),
+    FOREIGN KEY (supplier_id) REFERENCES suppliers(id) ON DELETE SET NULL
+);
+
+-- Stock movements
+CREATE TABLE IF NOT EXISTS stock_movements (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    product_id INTEGER NOT NULL,
+    type TEXT NOT NULL,        -- purchase, sale, adjustment, used
+    qty INTEGER NOT NULL,
+    reason TEXT,
+    user_id INTEGER,
+    created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+    FOREIGN KEY (product_id) REFERENCES products(id),
+    FOREIGN KEY (user_id) REFERENCES users(id)
 );
 
 -- Orders
@@ -124,33 +139,32 @@ CREATE TABLE IF NOT EXISTS expense_categories (
     sort_order INTEGER DEFAULT 0
 );
 
--- Stock movements
-CREATE TABLE IF NOT EXISTS stock_movements (
+-- Suppliers
+CREATE TABLE IF NOT EXISTS suppliers (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
-    product_id INTEGER NOT NULL,
-    type TEXT NOT NULL,        -- purchase, sale, adjustment, used
-    qty INTEGER NOT NULL,
-    reason TEXT,
-    user_id INTEGER,
+    name TEXT NOT NULL,
+    phone TEXT,
+    email TEXT,
+    address TEXT,
+    notes TEXT,
+    is_active INTEGER NOT NULL DEFAULT 1,
+    created_at DATETIME DEFAULT CURRENT_TIMESTAMP
+);
+
+-- Appointments
+CREATE TABLE IF NOT EXISTS appointments (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    client_id INTEGER NOT NULL,
+    service_id INTEGER NOT NULL,
+    stylist_id INTEGER NOT NULL,
+    scheduled_at DATETIME NOT NULL,
+    duration_minutes INTEGER NOT NULL DEFAULT 60,
+    status TEXT NOT NULL DEFAULT 'scheduled',  -- scheduled, completed, cancelled, no_show
+    notes TEXT,
     created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
-    FOREIGN KEY (product_id) REFERENCES products(id),
-    FOREIGN KEY (user_id) REFERENCES users(id)
-);
-
--- App settings (key-value)
-CREATE TABLE IF NOT EXISTS settings (
-    key TEXT PRIMARY KEY,
-    value TEXT
-);
-
--- Sync log (Phase 2)
-CREATE TABLE IF NOT EXISTS sync_log (
-    id INTEGER PRIMARY KEY AUTOINCREMENT,
-    direction TEXT,
-    status TEXT,
-    records_synced INTEGER DEFAULT 0,
-    error_message TEXT,
-    synced_at DATETIME DEFAULT CURRENT_TIMESTAMP
+    FOREIGN KEY (client_id) REFERENCES clients(id) ON DELETE CASCADE,
+    FOREIGN KEY (service_id) REFERENCES services(id) ON DELETE CASCADE,
+    FOREIGN KEY (stylist_id) REFERENCES users(id) ON DELETE CASCADE
 );
 
 -- Indexes for performance

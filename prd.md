@@ -17,18 +17,19 @@ The system will run **locally on a desktop** at the salon as a Progressive Web A
 
 ## 2. Business Context
 
-| Detail | Value |
-|---|---|
-| **Business** | Viva Trends Salon & Spa |
-| **Location** | 3rd Floor, Standard Building, Kenyatta Avenue, Nairobi CBD |
-| **Phone** | +254 704 761 390 |
-| **Email** | vivatrendskenya@gmail.com |
-| **Staff count** | ~10 stylists (growing) |
-| **Branches** | 1 (single location) |
+| Detail              | Value                                                             |
+| ------------------- | ----------------------------------------------------------------- |
+| **Business**        | Viva Trends Salon & Spa                                           |
+| **Location**        | 3rd Floor, Standard Building, Kenyatta Avenue, Nairobi CBD        |
+| **Phone**           | +254 704 761 390                                                  |
+| **Email**           | vivatrendskenya@gmail.com                                         |
+| **Staff count**     | ~10 stylists (growing)                                            |
+| **Branches**        | 1 (single location)                                               |
 | **Affiliated with** | Viva Trends College School of Cosmetology Hair and Beauty Therapy |
-| **Current POS** | ILO Value (pain point: complexity, poor UX) |
+| **Current POS**     | ILO Value (pain point: complexity, poor UX)                       |
 
 ### Services Offered
+
 - Hair services (braids, cornrows, stitchlines, weaving, plaiting, etc.)
 - Makeup application
 - Nail services (manicure, pedicure)
@@ -42,19 +43,21 @@ The system will run **locally on a desktop** at the salon as a Progressive Web A
 ## 3. Goals & Design Principles
 
 ### 3.1 Primary Goals
+
 1. **Speed** — Complete a sale in ≤ 3 taps/clicks from service selection to payment confirmation.
 2. **Simplicity** — Any stylist should be able to use the POS within 5 minutes of introduction, zero training manual needed.
 3. **Reliability** — Works offline-first; no transaction lost due to connectivity issues.
 4. **Visibility** — The owner gets a clear daily pulse (sales, top services, staff performance) without digging through menus.
 
 ### 3.2 Design Principles
-| Principle | What it means in practice |
-|---|---|
-| **Dead simple** | Flat navigation, minimal screens, large touch-friendly targets |
+
+| Principle             | What it means in practice                                                                                                 |
+| --------------------- | ------------------------------------------------------------------------------------------------------------------------- |
+| **Dead simple**       | Flat navigation, minimal screens, large touch-friendly targets                                                            |
 | **Bespoke & branded** | Viva Trends' identity (black, white, gold, with accents of purple/pink/warm tones) baked into the UI — not a generic skin |
-| **Modular** | Features are self-contained; future modules (loyalty, online booking, college) plug in without rewriting core |
-| **Local-first** | Data lives on the salon machine; syncs to VPS periodically for remote access & backup |
-| **Lightweight** | Vanilla PHP + JS + Bootstrap; no heavy frameworks, fast cold-start |
+| **Modular**           | Features are self-contained; future modules (loyalty, online booking, college) plug in without rewriting core             |
+| **Local-first**       | Data lives on the salon machine; syncs to VPS periodically for remote access & backup                                     |
+| **Lightweight**       | Vanilla PHP + JS + Bootstrap; no heavy frameworks, fast cold-start                                                        |
 
 ---
 
@@ -62,15 +65,15 @@ The system will run **locally on a desktop** at the salon as a Progressive Web A
 
 ### 4.1 Stack
 
-| Layer | Technology | Rationale |
-|---|---|---|
-| **Frontend** | HTML, vanilla JS, Bootstrap 5 | Lightweight, fast, developer-proficient |
-| **Backend / API** | Vanilla PHP (8.x) | Simple routing, no framework overhead |
-| **Database** | SQLite | Zero-config, file-based, ideal for single-machine deployment |
-| **Deployment** | Bundled PHP portable + the app folder | Single-folder install on the salon desktop |
-| **Launch** | Chrome PWA (manifest + service worker) | Native-app feel, taskbar icon, full-screen, fast load from cache |
-| **Remote sync** | Scheduled PHP cron/task → pushes DB snapshots or change-logs to VPS | Owner can view reports from any device |
-| **VPS** | PHP + MySQL/MariaDB (mirror) | Hosts the remote dashboard & receives synced data |
+| Layer             | Technology                                                          | Rationale                                                        |
+| ----------------- | ------------------------------------------------------------------- | ---------------------------------------------------------------- |
+| **Frontend**      | HTML, vanilla JS, Bootstrap 5                                       | Lightweight, fast, developer-proficient                          |
+| **Backend / API** | Vanilla PHP (8.x)                                                   | Simple routing, no framework overhead                            |
+| **Database**      | SQLite                                                              | Zero-config, file-based, ideal for single-machine deployment     |
+| **Deployment**    | Bundled PHP portable + the app folder                               | Single-folder install on the salon desktop                       |
+| **Launch**        | Chrome PWA (manifest + service worker)                              | Native-app feel, taskbar icon, full-screen, fast load from cache |
+| **Remote sync**   | Scheduled PHP cron/task → pushes DB snapshots or change-logs to VPS | Owner can view reports from any device                           |
+| **VPS**           | PHP + MySQL/MariaDB (mirror)                                        | Hosts the remote dashboard & receives synced data                |
 
 ### 4.2 How It Runs Locally
 
@@ -108,11 +111,11 @@ The system will run **locally on a desktop** at the salon as a Progressive Web A
 
 ## 5. User Roles & Access
 
-| Role | Access | Login |
-|---|---|---|
-| **Owner / Admin** | Full access: settings, reports, staff management, all transactions, sync config | PIN + password |
-| **Cashier / Receptionist** | POS (create orders, take payments), view own transactions, basic client lookup | PIN |
-| **Stylist** | View assigned orders, mark services as complete (if needed) | PIN |
+| Role                       | Access                                                                          | Login          |
+| -------------------------- | ------------------------------------------------------------------------------- | -------------- |
+| **Owner / Admin**          | Full access: settings, reports, staff management, all transactions, sync config | PIN + password |
+| **Cashier / Receptionist** | POS (create orders, take payments), view own transactions, basic client lookup  | PIN            |
+| **Stylist**                | View assigned orders, mark services as complete (if needed)                     | PIN            |
 
 - Each user gets a **short numeric PIN** (4–6 digits) for fast login — no usernames/passwords for daily use.
 - Owner has a secondary password-protected admin panel for settings, staff CRUD, and reports.
@@ -127,12 +130,14 @@ The system will run **locally on a desktop** at the salon as a Progressive Web A
 This is the **primary screen** — what opens after login.
 
 #### Service/Product Grid
+
 - Grid of service/product cards organized by **category tabs** (e.g., Hair, Beauty/Makeup, Nails, Spa, Drinks, Products).
 - Each card shows: **service name**, **price (KSh)**, and optionally a small icon/emoji (no photos required — keeps it clean and fast).
 - Search bar at the top for quick filtering.
 - Tap a card → item added to the **active order** (left panel or bottom drawer).
 
 #### Active Order Panel
+
 - Shows line items: service name, assigned stylist, quantity, unit price, line total.
 - Each line item has: quantity adjuster (+/–), remove button, stylist selector (dropdown of active staff).
 - **Stylist assignment is per line item** — because one client may get hair from stylist A and nails from stylist B.
@@ -140,6 +145,7 @@ This is the **primary screen** — what opens after login.
 - "Add Note" option per line item or per order (e.g., "client wants highlights on front only").
 
 #### Checkout Flow
+
 1. Tap **Checkout** → Payment modal opens.
 2. Select payment method: **M-Pesa**, **Cash**, **Card**.
 3. For **split payments** (e.g., part M-Pesa, part Cash): allow entering amounts per method.
@@ -149,6 +155,7 @@ This is the **primary screen** — what opens after login.
 7. Order saved with timestamp, payment method(s), stylist(s), client (if any), and all line items.
 
 #### Quick Actions
+
 - **Park Order** — save an in-progress order to resume later (e.g., client steps out, or stylist swap).
 - **Void / Cancel** — cancel an unpaid order with a reason (requires admin PIN for completed/paid orders).
 - **Reprint Receipt** — from order history.
@@ -163,16 +170,19 @@ This is the **primary screen** — what opens after login.
 ### 6.3 Client Management (CRM)
 
 #### Client List
+
 - Searchable list: name, phone, email, total visits, last visit date, total spend.
 - Tap a client → **Client Profile** view.
 
 #### Client Profile
+
 - **Info:** Name, phone number, email address, date added.
 - **Service History:** Chronological list of all orders linked to this client, with services rendered, stylist, date, and amount.
 - **Notes:** Free-text notes field (e.g., "prefers warm tones", "allergic to X product", "Birthday: 15 June").
 - **Quick Stats:** Total visits, total spend, average spend per visit, favorite service.
 
 #### Adding a Client
+
 - Can be done from the CRM section or **inline during checkout** (quick-add: name + phone, auto-saved).
 - Duplicate detection on phone number.
 
@@ -185,11 +195,13 @@ This is the **primary screen** — what opens after login.
 ### 6.5 Services & Products Management
 
 #### Services
+
 - CRUD: name, category, price, active/inactive toggle.
 - Categories are customizable (admin can add/rename/reorder categories).
 - Bulk price update option (e.g., increase all Hair services by 10%).
 
 #### Products (Retail Inventory)
+
 - CRUD: name, category, purchase price (cost), selling price, current stock quantity.
 - Stock adjustment: manual add/subtract with reason (purchase, breakage, used in-salon, sold).
 - Low-stock alert threshold (configurable per product).
@@ -208,6 +220,7 @@ This is the **primary screen** — what opens after login.
 > Reports are accessible to Admin only. The dashboard is the **landing page after admin login**.
 
 #### Dashboard (At-a-Glance)
+
 - **Today's Sales** — total revenue, number of orders.
 - **This Week / This Month** toggle.
 - **Top Services** — ranked list of services by revenue or count.
@@ -215,15 +228,16 @@ This is the **primary screen** — what opens after login.
 - **Quick Actions** — shortcuts to New Order, Add Expense, View Reports.
 
 #### Available Reports
-| Report | Description |
-|---|---|
-| **Sales Summary** | Total revenue by day/week/month, broken down by payment method |
-| **Service Popularity** | Ranking of services by frequency and revenue |
-| **Stylist Performance** | Revenue and order count per stylist over a period |
-| **Client Report** | New vs. returning clients, top spenders, visit frequency |
-| **Expense Summary** | Categorized expenses over a period |
-| **Profit & Loss** | Revenue minus expenses for a period |
-| **Inventory Report** | Current stock levels, stock movement log, low-stock alerts |
+
+| Report                  | Description                                                    |
+| ----------------------- | -------------------------------------------------------------- |
+| **Sales Summary**       | Total revenue by day/week/month, broken down by payment method |
+| **Service Popularity**  | Ranking of services by frequency and revenue                   |
+| **Stylist Performance** | Revenue and order count per stylist over a period              |
+| **Client Report**       | New vs. returning clients, top spenders, visit frequency       |
+| **Expense Summary**     | Categorized expenses over a period                             |
+| **Profit & Loss**       | Revenue minus expenses for a period                            |
+| **Inventory Report**    | Current stock levels, stock movement log, low-stock alerts     |
 
 - All reports support **date range selection** and **export to CSV / print**.
 
@@ -242,16 +256,16 @@ This is the **primary screen** — what opens after login.
 
 ### 7.1 Brand Identity
 
-| Element | Specification |
-|---|---|
-| **Primary background** | Rich black (#0D0D0D or #1A1A1A) |
-| **Card / surface** | Dark charcoal (#2A2A2A) with subtle elevation |
-| **Primary accent** | Gold (#D4A843 or #C9A84C) — used for CTAs, highlights, active states |
-| **Secondary accents** | Warm pink (#E74C8B), deep purple (#7B2D8E), burnt orange (#D4652A) — used sparingly for category badges, status indicators |
-| **Text** | White (#FFFFFF) primary, light grey (#B0B0B0) secondary |
-| **Success** | Emerald green (#2ECC71) |
-| **Danger/Void** | Warm red (#E74C3C) |
-| **Typography** | Google Fonts — **Outfit** (headings), **Inter** (body) |
+| Element                | Specification                                                                                                              |
+| ---------------------- | -------------------------------------------------------------------------------------------------------------------------- |
+| **Primary background** | Rich black (#0D0D0D or #1A1A1A)                                                                                            |
+| **Card / surface**     | Dark charcoal (#2A2A2A) with subtle elevation                                                                              |
+| **Primary accent**     | Gold (#D4A843 or #C9A84C) — used for CTAs, highlights, active states                                                       |
+| **Secondary accents**  | Warm pink (#E74C8B), deep purple (#7B2D8E), burnt orange (#D4652A) — used sparingly for category badges, status indicators |
+| **Text**               | White (#FFFFFF) primary, light grey (#B0B0B0) secondary                                                                    |
+| **Success**            | Emerald green (#2ECC71)                                                                                                    |
+| **Danger/Void**        | Warm red (#E74C3C)                                                                                                         |
+| **Typography**         | Google Fonts — **Outfit** (headings), **Inter** (body)                                                                     |
 
 ### 7.2 Layout Philosophy
 
@@ -295,33 +309,37 @@ sync_log (id, direction, status, records_synced, synced_at)
 ## 9. Phasing & Roadmap
 
 ### Phase 1 — Core POS (MVP)
+
 > **Target:** Fully functional local POS replacing ILO Value.
 
-| Module | Scope |
-|---|---|
-| POS & Checkout | Service/product grid, order creation, payment (M-Pesa/Cash/Card), receipts |
-| Order History | View, search, filter past orders |
-| Client Management | Add/edit/view clients, link to orders, service history, notes |
-| Staff Management | CRUD staff, PIN-based login |
-| Service & Product Setup | CRUD services/categories, basic product catalog |
-| Expense Tracking | Log and categorize expenses |
-| Reports | Sales summary, stylist performance, service popularity, expense summary, P&L |
-| Settings | Business info, receipt config, backup |
-| PWA Launcher | `.bat` startup, Chrome app mode, service worker caching |
+| Module                  | Scope                                                                        |
+| ----------------------- | ---------------------------------------------------------------------------- |
+| POS & Checkout          | Service/product grid, order creation, payment (M-Pesa/Cash/Card), receipts   |
+| Order History           | View, search, filter past orders                                             |
+| Client Management       | Add/edit/view clients, link to orders, service history, notes                |
+| Staff Management        | CRUD staff, PIN-based login                                                  |
+| Service & Product Setup | CRUD services/categories, basic product catalog                              |
+| Expense Tracking        | Log and categorize expenses                                                  |
+| Reports                 | Sales summary, stylist performance, service popularity, expense summary, P&L |
+| Settings                | Business info, receipt config, backup                                        |
+| PWA Launcher            | `.bat` startup, Chrome app mode, service worker caching                      |
 
 ### Phase 2 — Remote Sync & Owner Dashboard
+
 - Change-log sync to VPS.
 - Read-only remote dashboard for owner (reports, client data).
 - Automated daily DB backup to VPS.
 
 ### Phase 3 — Enhancements
-- Appointment/booking management.
+
+- ✅ Appointment/booking management.
+- ✅ Inventory reorder alerts and supplier tracking.
 - SMS/WhatsApp receipt delivery.
-- Inventory reorder alerts and supplier tracking.
 - Loyalty/rewards program.
 - Multi-branch support.
 
 ### Phase 4 — College Module
+
 - Student enrollment and records.
 - Course/class scheduling.
 - Fee collection and tracking.
@@ -331,15 +349,15 @@ sync_log (id, direction, status, records_synced, synced_at)
 
 ## 10. Non-Functional Requirements
 
-| Requirement | Target |
-|---|---|
-| **Cold start** | App loads in < 2 seconds after PHP server starts |
-| **Transaction speed** | PIN login → sale complete in < 30 seconds (for a single-service order) |
-| **Offline resilience** | All POS functions work with zero internet; sync is opportunistic |
-| **Data safety** | SQLite DB backed up daily (local + VPS in Phase 2); manual export available anytime |
-| **Concurrent users** | Single active POS terminal (V1); multi-terminal support can be added |
-| **Browser support** | Chrome 90+ (primary); Edge Chromium (secondary) |
-| **Security** | Hashed PINs (bcrypt), admin-only access to sensitive operations, session timeout |
+| Requirement            | Target                                                                                                                                                  |
+| ---------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Cold start**         | App loads in < 2 seconds after PHP server starts                                                                                                        |
+| **Transaction speed**  | PIN login → sale complete in < 30 seconds (for a single-service order)                                                                                  |
+| **Offline resilience** | All POS functions work with zero internet; sync is opportunistic                                                                                        |
+| **Data safety**        | SQLite DB backed up daily (local + VPS in Phase 2); manual export available anytime                                                                     |
+| **Concurrent users**   | Single active POS terminal (V1); multi-terminal support can be added                                                                                    |
+| **Browser support**    | Chrome 90+ (primary); Edge Chromium (secondary)                                                                                                         |
+| **Security**           | Hashed PINs (bcrypt), admin-only access to sensitive operations, session timeout, and duplicate-PIN login is refused to prevent mistaken authentication |
 
 ---
 
@@ -355,26 +373,26 @@ sync_log (id, direction, status, records_synced, synced_at)
 
 ## 12. Success Metrics
 
-| Metric | Target |
-|---|---|
-| **Adoption** | Staff consistently using the POS within 1 week of deployment |
-| **Transaction completion rate** | 95%+ of sales captured through the POS (vs. manual tracking) |
-| **Time-to-sale** | Reduced from ~60s (ILO Value, estimated) to < 30s |
-| **Owner satisfaction** | Owner can check daily sales remotely within 2 taps (Phase 2) |
-| **Data completeness** | 80%+ of transactions linked to a client record within the first month |
+| Metric                          | Target                                                                |
+| ------------------------------- | --------------------------------------------------------------------- |
+| **Adoption**                    | Staff consistently using the POS within 1 week of deployment          |
+| **Transaction completion rate** | 95%+ of sales captured through the POS (vs. manual tracking)          |
+| **Time-to-sale**                | Reduced from ~60s (ILO Value, estimated) to < 30s                     |
+| **Owner satisfaction**          | Owner can check daily sales remotely within 2 taps (Phase 2)          |
+| **Data completeness**           | 80%+ of transactions linked to a client record within the first month |
 
 ---
 
 ## 13. Open Questions
 
-| # | Question | Status |
-|---|---|---|
-| 1 | Does the salon currently have a receipt printer, or are receipts purely digital? | **Open** |
-| 2 | Should the product catalog include specific hair products they stock, or will they enter these themselves? | **Open** |
-| 3 | How are stylist commissions handled — flat salary, commission per service, or hybrid? (Affects reporting.) | **Open** |
-| 4 | Is there a need to track which products/consumables were used per service (e.g., "used 50ml of X relaxer")? | **Open** |
-| 5 | What is the desired sync frequency to VPS — real-time, every 15 min, hourly, daily? | **Deferred to Phase 2** |
+| #   | Question                                                                                                    | Status                  |
+| --- | ----------------------------------------------------------------------------------------------------------- | ----------------------- |
+| 1   | Does the salon currently have a receipt printer, or are receipts purely digital?                            | **Open**                |
+| 2   | Should the product catalog include specific hair products they stock, or will they enter these themselves?  | **Open**                |
+| 3   | How are stylist commissions handled — flat salary, commission per service, or hybrid? (Affects reporting.)  | **Open**                |
+| 4   | Is there a need to track which products/consumables were used per service (e.g., "used 50ml of X relaxer")? | **Open**                |
+| 5   | What is the desired sync frequency to VPS — real-time, every 15 min, hourly, daily?                         | **Deferred to Phase 2** |
 
 ---
 
-*This PRD is a living document. It will be iterated upon based on client feedback before development begins.*
+_This PRD is a living document. It will be iterated upon based on client feedback before development begins._

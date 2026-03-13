@@ -52,15 +52,17 @@ if ($page === 'receipt') {
 }
 
 // Page fragment requests (AJAX) — return HTML fragment
-if (!empty($_SERVER['HTTP_X_REQUESTED_WITH']) && 
-    strtolower($_SERVER['HTTP_X_REQUESTED_WITH']) === 'xmlhttprequest') {
-    
+if (
+    !empty($_SERVER['HTTP_X_REQUESTED_WITH']) &&
+    strtolower($_SERVER['HTTP_X_REQUESTED_WITH']) === 'xmlhttprequest'
+) {
+
     if (!isAuthenticated() && $page !== 'login') {
         http_response_code(401);
         echo '<div class="text-center p-5"><p>Session expired. Please log in again.</p></div>';
         exit;
     }
-    
+
     $pageFile = __DIR__ . '/pages/' . ($page ?: 'pos') . '.php';
     if (file_exists($pageFile)) {
         require $pageFile;
@@ -76,6 +78,7 @@ $currentUser = getCurrentUser();
 ?>
 <!DOCTYPE html>
 <html lang="en" data-bs-theme="dark">
+
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -90,7 +93,9 @@ $currentUser = getCurrentUser();
     <!-- Google Fonts -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Outfit:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link
+        href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Outfit:wght@400;500;600;700;800&display=swap"
+        rel="stylesheet">
 
     <!-- Bootstrap 5.3 -->
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
@@ -100,6 +105,7 @@ $currentUser = getCurrentUser();
     <!-- App Styles -->
     <link href="/assets/css/app.css" rel="stylesheet">
 </head>
+
 <body>
 
     <!-- App Shell -->
@@ -158,6 +164,18 @@ $currentUser = getCurrentUser();
                     <a href="#staff" class="nav-link" data-page="staff">
                         <i class="bi bi-person-badge"></i>
                         <span>Staff</span>
+                    </a>
+                </li>
+                <li class="admin-only <?php echo isAdmin() ? '' : 'd-none'; ?>">
+                    <a href="#suppliers" class="nav-link" data-page="suppliers">
+                        <i class="bi bi-building"></i>
+                        <span>Suppliers</span>
+                    </a>
+                </li>
+                <li class="admin-only <?php echo isAdmin() ? '' : 'd-none'; ?>">
+                    <a href="#appointments" class="nav-link" data-page="appointments">
+                        <i class="bi bi-calendar-event"></i>
+                        <span>Appointments</span>
                     </a>
                 </li>
                 <li class="admin-only <?php echo isAdmin() ? '' : 'd-none'; ?>">
@@ -222,6 +240,8 @@ $currentUser = getCurrentUser();
     <script src="/assets/js/clients.js"></script>
     <script src="/assets/js/staff.js"></script>
     <script src="/assets/js/services.js"></script>
+    <script src="/assets/js/suppliers.js"></script>
+    <script src="/assets/js/appointments.js"></script>
     <script src="/assets/js/expenses.js"></script>
     <script src="/assets/js/reports.js"></script>
     <script src="/assets/js/settings.js"></script>
@@ -229,8 +249,9 @@ $currentUser = getCurrentUser();
     <!-- Service Worker -->
     <script>
         if ('serviceWorker' in navigator) {
-            navigator.serviceWorker.register('/sw.js').catch(() => {});
+            navigator.serviceWorker.register('/sw.js').catch(() => { });
         }
     </script>
 </body>
+
 </html>

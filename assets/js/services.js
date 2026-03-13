@@ -22,7 +22,7 @@ const Services = {
         try {
             const resp = await App.api('services', { action: 'categories' }, 'GET');
             if (resp.success) this.categories = resp.categories;
-        } catch (e) {}
+        } catch (e) { }
     },
 
     switchTab(tab) {
@@ -52,21 +52,25 @@ const Services = {
                         <td><button class="btn btn-sm btn-dark-surface" onclick="Services.editService(${s.id}, '${s.name.replace(/'/g, "\\'")}', ${s.price}, ${s.category_id}, ${s.is_active})"><i class="bi bi-pencil"></i></button></td>
                     </tr>`).join('')}
                 </tbody></table></div>`;
-            } catch (e) {}
+            } catch (e) { }
         } else if (this.tab === 'products') {
             try {
-                const resp = await App.api('services', { action: 'products' }, 'GET');
-                if (!resp.success) return;
-                if (resp.products.length === 0) {
+                const [respProd, respSup] = await Promise.all([
+                    App.api('services', { action: 'products' }, 'GET'),
+                    App.api('suppliers', { action: 'list' }, 'GET')
+                ]);
+                this.suppliers = respSup.suppliers || [];
+                if (!respProd.success) return;
+                if (respProd.products.length === 0) {
                     content.innerHTML = '<div class="empty-state"><i class="bi bi-box-seam"></i><h5>No products yet</h5><p>Add products you sell at the salon.</p></div>';
                     return;
                 }
                 content.innerHTML = `<div class="table-responsive"><table class="table table-dark-custom table-hover"><thead><tr><th>Product</th><th>Cost</th><th>Sell Price</th><th>Stock</th><th>Status</th><th></th></tr></thead><tbody>
-                    ${resp.products.map(p => `<tr>
+                    ${respProd.products.map(p => `<tr>
                         <td><strong>${p.name}</strong></td>
                         <td>${App.money(p.cost_price)}</td>
                         <td>${App.money(p.sell_price)}</td>
-                        <td><span class="${p.stock_qty <= p.low_stock_threshold ? 'text-danger fw-bold' : ''}">${p.stock_qty}</span></td>
+                        <td><span class="${p.stock_qty <= p.reorder_level && p.reorder_level > 0 ? 'text-danger fw-bold' : ''}">${p.stock_qty}</span></td>
                         <td><span class="badge-status ${p.is_active ? 'badge-completed' : 'badge-voided'}">${p.is_active ? 'Active' : 'Hidden'}</span></td>
                         <td class="d-flex gap-1">
                             <button class="btn btn-sm btn-dark-surface" title="Edit" onclick='Services.editProduct(${JSON.stringify(p).replace(/'/g, "&#39;")})'><i class="bi bi-pencil"></i></button>
@@ -74,7 +78,7 @@ const Services = {
                         </td>
                     </tr>`).join('')}
                 </tbody></table></div>`;
-            } catch (e) {}
+            } catch (e) { }
         } else if (this.tab === 'categories') {
             content.innerHTML = `<div class="table-responsive"><table class="table table-dark-custom"><thead><tr><th>Category</th><th>Type</th><th>Status</th><th></th></tr></thead><tbody>
                 ${this.categories.map(c => `<tr>
@@ -144,11 +148,11 @@ const Services = {
                         <thead><tr><th>Date</th><th>Product</th><th>Type</th><th>Qty</th><th>Reason</th><th>By</th></tr></thead>
                         <tbody>
                             ${resp.movements.map(m => {
-                                const qtyColor = m.qty > 0 ? 'var(--vt-success)' : 'var(--vt-danger)';
-                                const typeBadge = m.type === 'purchase' ? 'badge-completed' :
-                                                  m.type === 'sale'     ? 'badge-cash' :
-                                                  m.type === 'used'     ? 'badge-card' : 'badge-parked';
-                                return `<tr>
+                const qtyColor = m.qty > 0 ? 'var(--vt-success)' : 'var(--vt-danger)';
+                const typeBadge = m.type === 'purchase' ? 'badge-completed' :
+                    m.type === 'sale' ? 'badge-cash' :
+                        m.type === 'used' ? 'badge-card' : 'badge-parked';
+                return `<tr>
                                     <td>${App.formatDateTime(m.created_at)}</td>
                                     <td><strong>${m.product_name}</strong></td>
                                     <td><span class="badge-status ${typeBadge}">${m.type}</span></td>
@@ -156,7 +160,7 @@ const Services = {
                                     <td>${m.reason || '—'}</td>
                                     <td>${m.user_name || '—'}</td>
                                 </tr>`;
-                            }).join('')}
+            }).join('')}
                         </tbody>
                     </table>
                 </div>`;
@@ -177,9 +181,9 @@ const Services = {
 
     async saveStockAdjustment() {
         const productId = document.getElementById('saProductId').value;
-        const type      = document.getElementById('saType').value;
-        const qty       = parseInt(document.getElementById('saQty').value);
-        const reason    = document.getElementById('saReason').value.trim();
+        const type = document.getElementById('saType').value;
+        const qty = parseInt(document.getElementById('saQty').value);
+        const reason = document.getElementById('saReason').value.trim();
 
         if (!productId || !type || isNaN(qty) || qty === 0) {
             App.toast('Product, type, and a non-zero quantity are required', 'error');
@@ -210,7 +214,7 @@ const Services = {
             body.innerHTML = `<input type="hidden" id="formAction" value="create"><div class="mb-3"><label class="form-label">Name *</label><input type="text" class="form-control" id="fName"></div><div class="mb-3"><label class="form-label">Price (KSh) *</label><input type="number" class="form-control" id="fPrice" min="0"></div><div class="mb-2"><label class="form-label">Category *</label><select class="form-select" id="fCategory">${cats.map(c => `<option value="${c.id}">${c.name}</option>`).join('')}</select></div>`;
         } else if (this.tab === 'products') {
             title.textContent = 'Add Product';
-            body.innerHTML = `<input type="hidden" id="formAction" value="create_product"><div class="mb-3"><label class="form-label">Name *</label><input type="text" class="form-control" id="fName"></div><div class="mb-3"><label class="form-label">Cost Price</label><input type="number" class="form-control" id="fCost" min="0"></div><div class="mb-3"><label class="form-label">Sell Price *</label><input type="number" class="form-control" id="fPrice" min="0"></div><div class="mb-3"><label class="form-label">Stock Qty</label><input type="number" class="form-control" id="fStock" min="0" value="0"></div><div class="mb-2"><label class="form-label">Category</label><select class="form-select" id="fCategory"><option value="">None</option>${cats.map(c => `<option value="${c.id}">${c.name}</option>`).join('')}</select></div>`;
+            body.innerHTML = `<input type="hidden" id="formAction" value="create_product"><div class="mb-3"><label class="form-label">Name *</label><input type="text" class="form-control" id="fName"></div><div class="mb-3"><label class="form-label">Cost Price</label><input type="number" class="form-control" id="fCost" min="0"></div><div class="mb-3"><label class="form-label">Sell Price *</label><input type="number" class="form-control" id="fPrice" min="0"></div><div class="mb-3"><label class="form-label">Stock Qty</label><input type="number" class="form-control" id="fStock" min="0" value="0"></div><div class="mb-3"><label class="form-label">Reorder Level</label><input type="number" class="form-control" id="fReorder" min="0" value="0" placeholder="Alert when stock drops to this level"></div><div class="mb-2"><label class="form-label">Category</label><select class="form-select" id="fCategory"><option value="">None</option>${cats.map(c => `<option value="${c.id}">${c.name}</option>`).join('')}</select></div><div class="mb-2"><label class="form-label">Supplier</label><select class="form-select" id="fSupplier"><option value="">None</option>${this.suppliers.map(s => `<option value="${s.id}">${s.name}</option>`).join('')}</select></div>`;
         } else {
             title.textContent = 'Add Category';
             body.innerHTML = `<input type="hidden" id="formAction" value="create_category"><div class="mb-3"><label class="form-label">Name *</label><input type="text" class="form-control" id="fName"></div><div class="mb-2"><label class="form-label">Type</label><select class="form-select" id="fType"><option value="service">Service</option><option value="product">Product</option></select></div>`;
@@ -230,7 +234,7 @@ const Services = {
         const body = document.getElementById('svcFormBody');
         const cats = this.categories.filter(c => c.type === 'product');
         document.getElementById('svcFormTitle').textContent = 'Edit Product';
-        body.innerHTML = `<input type="hidden" id="formAction" value="update_product"><input type="hidden" id="fId" value="${p.id}"><div class="mb-3"><label class="form-label">Name *</label><input type="text" class="form-control" id="fName" value="${p.name}"></div><div class="mb-3"><label class="form-label">Cost Price</label><input type="number" class="form-control" id="fCost" value="${p.cost_price}" min="0"></div><div class="mb-3"><label class="form-label">Sell Price *</label><input type="number" class="form-control" id="fPrice" value="${p.sell_price}" min="0"></div><div class="mb-3"><label class="form-label">Stock</label><input type="number" class="form-control" id="fStock" value="${p.stock_qty}" min="0"></div><div class="mb-3"><label class="form-label">Category</label><select class="form-select" id="fCategory"><option value="">None</option>${cats.map(c => `<option value="${c.id}" ${c.id == p.category_id ? 'selected' : ''}>${c.name}</option>`).join('')}</select></div><div class="mb-2"><label class="form-label">Status</label><select class="form-select" id="fActive"><option value="1" ${p.is_active ? 'selected' : ''}>Active</option><option value="0" ${!p.is_active ? 'selected' : ''}>Hidden</option></select></div>`;
+        body.innerHTML = `<input type="hidden" id="formAction" value="update_product"><input type="hidden" id="fId" value="${p.id}"><div class="mb-3"><label class="form-label">Name *</label><input type="text" class="form-control" id="fName" value="${p.name}"></div><div class="mb-3"><label class="form-label">Cost Price</label><input type="number" class="form-control" id="fCost" value="${p.cost_price}" min="0"></div><div class="mb-3"><label class="form-label">Sell Price *</label><input type="number" class="form-control" id="fPrice" value="${p.sell_price}" min="0"></div><div class="mb-3"><label class="form-label">Stock</label><input type="number" class="form-control" id="fStock" value="${p.stock_qty}" min="0"></div><div class="mb-3"><label class="form-label">Reorder Level</label><input type="number" class="form-control" id="fReorder" value="${p.reorder_level || 0}" min="0" placeholder="Alert when stock drops to this level"></div><div class="mb-3"><label class="form-label">Category</label><select class="form-select" id="fCategory"><option value="">None</option>${cats.map(c => `<option value="${c.id}" ${c.id == p.category_id ? 'selected' : ''}>${c.name}</option>`).join('')}</select></div><div class="mb-3"><label class="form-label">Supplier</label><select class="form-select" id="fSupplier"><option value="">None</option>${this.suppliers.map(s => `<option value="${s.id}" ${s.id == p.supplier_id ? 'selected' : ''}>${s.name}</option>`).join('')}</select></div><div class="mb-2"><label class="form-label">Status</label><select class="form-select" id="fActive"><option value="1" ${p.is_active ? 'selected' : ''}>Active</option><option value="0" ${!p.is_active ? 'selected' : ''}>Hidden</option></select></div>`;
         new bootstrap.Modal(document.getElementById('svcFormModal')).show();
     },
 
@@ -252,6 +256,8 @@ const Services = {
             data.cost_price = document.getElementById('fCost')?.value || 0;
             data.sell_price = document.getElementById('fPrice')?.value || 0;
             data.stock_qty = document.getElementById('fStock')?.value || 0;
+            data.reorder_level = document.getElementById('fReorder')?.value || 0;
+            data.supplier_id = document.getElementById('fSupplier')?.value || null;
             data.category_id = document.getElementById('fCategory')?.value || null;
             data.is_active = document.getElementById('fActive')?.value || 1;
         } else if (action.includes('category')) {

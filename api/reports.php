@@ -16,27 +16,27 @@ switch ($action) {
         $today = date('Y-m-d');
         $weekStart = date('Y-m-d', strtotime('monday this week'));
         $monthStart = date('Y-m-01');
-        
+
         // Today's sales
         $todaySales = $db->prepare("SELECT COALESCE(SUM(total), 0) as revenue, COUNT(*) as count FROM orders WHERE DATE(created_at) = ? AND status = 'completed'");
         $todaySales->execute([$today]);
         $todayData = $todaySales->fetch();
-        
+
         // This week
         $weekSales = $db->prepare("SELECT COALESCE(SUM(total), 0) as revenue, COUNT(*) as count FROM orders WHERE DATE(created_at) >= ? AND status = 'completed'");
         $weekSales->execute([$weekStart]);
         $weekData = $weekSales->fetch();
-        
+
         // This month
         $monthSales = $db->prepare("SELECT COALESCE(SUM(total), 0) as revenue, COUNT(*) as count FROM orders WHERE DATE(created_at) >= ? AND status = 'completed'");
         $monthSales->execute([$monthStart]);
         $monthData = $monthSales->fetch();
-        
+
         // Month expenses
         $monthExp = $db->prepare("SELECT COALESCE(SUM(amount), 0) FROM expenses WHERE expense_date >= ?");
         $monthExp->execute([$monthStart]);
         $monthExpenses = $monthExp->fetchColumn();
-        
+
         // Top 5 services this month
         $topServices = $db->prepare("
             SELECT oi.item_name, COUNT(*) as count, SUM(oi.line_total) as revenue
@@ -48,7 +48,7 @@ switch ($action) {
             LIMIT 5
         ");
         $topServices->execute([$monthStart]);
-        
+
         // Revenue trend (last 7 days)
         $trend = $db->prepare("
             SELECT DATE(created_at) as date, COALESCE(SUM(total), 0) as revenue
@@ -58,13 +58,13 @@ switch ($action) {
             ORDER BY date
         ");
         $trend->execute();
-        
+
         // Client count
         $clientCount = $db->query("SELECT COUNT(*) FROM clients")->fetchColumn();
-        
+
         // Low stock alerts
-        $lowStock = $db->query("SELECT name, stock_qty, low_stock_threshold FROM products WHERE is_active = 1 AND stock_qty <= low_stock_threshold")->fetchAll();
-        
+        $lowStock = $db->query("SELECT name, stock_qty, reorder_level FROM products WHERE is_active = 1 AND stock_qty <= reorder_level AND reorder_level > 0")->fetchAll();
+
         jsonSuccess([
             'today' => $todayData,
             'week' => $weekData,
@@ -81,7 +81,7 @@ switch ($action) {
     case 'sales':
         $dateFrom = $_GET['date_from'] ?? date('Y-m-01');
         $dateTo = $_GET['date_to'] ?? date('Y-m-d');
-        
+
         // By day
         $daily = $db->prepare("
             SELECT DATE(created_at) as date, 
@@ -93,7 +93,7 @@ switch ($action) {
             ORDER BY date
         ");
         $daily->execute([$dateFrom, $dateTo]);
-        
+
         // By payment method
         $byMethod = $db->prepare("
             SELECT p.method, COUNT(DISTINCT p.order_id) as orders, COALESCE(SUM(p.amount), 0) as total
@@ -103,7 +103,7 @@ switch ($action) {
             GROUP BY p.method
         ");
         $byMethod->execute([$dateFrom, $dateTo]);
-        
+
         // Totals
         $totals = $db->prepare("
             SELECT COUNT(*) as orders, COALESCE(SUM(total), 0) as revenue, COALESCE(SUM(discount_value), 0) as discounts
@@ -111,7 +111,7 @@ switch ($action) {
             WHERE DATE(created_at) BETWEEN ? AND ? AND status = 'completed'
         ");
         $totals->execute([$dateFrom, $dateTo]);
-        
+
         jsonSuccess([
             'daily' => $daily->fetchAll(),
             'by_method' => $byMethod->fetchAll(),
@@ -123,7 +123,7 @@ switch ($action) {
     case 'stylists':
         $dateFrom = $_GET['date_from'] ?? date('Y-m-01');
         $dateTo = $_GET['date_to'] ?? date('Y-m-d');
-        
+
         $stmt = $db->prepare("
             SELECT u.name, 
                    COUNT(DISTINCT oi.order_id) as orders,
@@ -137,7 +137,7 @@ switch ($action) {
             ORDER BY revenue DESC
         ");
         $stmt->execute([$dateFrom, $dateTo]);
-        
+
         jsonSuccess(['stylists' => $stmt->fetchAll()]);
         break;
 
@@ -145,7 +145,7 @@ switch ($action) {
     case 'popular_services':
         $dateFrom = $_GET['date_from'] ?? date('Y-m-01');
         $dateTo = $_GET['date_to'] ?? date('Y-m-d');
-        
+
         $stmt = $db->prepare("
             SELECT oi.item_name as name, 
                    SUM(oi.qty) as count, 
@@ -157,7 +157,7 @@ switch ($action) {
             ORDER BY count DESC
         ");
         $stmt->execute([$dateFrom, $dateTo]);
-        
+
         jsonSuccess(['services' => $stmt->fetchAll()]);
         break;
 
@@ -165,11 +165,11 @@ switch ($action) {
     case 'client_report':
         $dateFrom = $_GET['date_from'] ?? date('Y-m-01');
         $dateTo = $_GET['date_to'] ?? date('Y-m-d');
-        
+
         // New clients
         $newClients = $db->prepare("SELECT COUNT(*) FROM clients WHERE DATE(created_at) BETWEEN ? AND ?");
         $newClients->execute([$dateFrom, $dateTo]);
-        
+
         // Top clients
         $topClients = $db->prepare("
             SELECT c.name, c.phone, COUNT(o.id) as visits, COALESCE(SUM(o.total), 0) as spend
@@ -181,13 +181,13 @@ switch ($action) {
             LIMIT 10
         ");
         $topClients->execute([$dateFrom, $dateTo]);
-        
+
         // Walk-ins vs registered
         $walkIns = $db->prepare("SELECT COUNT(*) FROM orders WHERE DATE(created_at) BETWEEN ? AND ? AND status = 'completed' AND client_id IS NULL");
         $walkIns->execute([$dateFrom, $dateTo]);
         $registered = $db->prepare("SELECT COUNT(*) FROM orders WHERE DATE(created_at) BETWEEN ? AND ? AND status = 'completed' AND client_id IS NOT NULL");
         $registered->execute([$dateFrom, $dateTo]);
-        
+
         jsonSuccess([
             'new_clients' => $newClients->fetchColumn(),
             'top_clients' => $topClients->fetchAll(),
@@ -200,12 +200,12 @@ switch ($action) {
     case 'pnl':
         $dateFrom = $_GET['date_from'] ?? date('Y-m-01');
         $dateTo = $_GET['date_to'] ?? date('Y-m-d');
-        
+
         // Revenue
         $rev = $db->prepare("SELECT COALESCE(SUM(total), 0) FROM orders WHERE DATE(created_at) BETWEEN ? AND ? AND status = 'completed'");
         $rev->execute([$dateFrom, $dateTo]);
         $revenue = $rev->fetchColumn();
-        
+
         // Expenses by category
         $exp = $db->prepare("
             SELECT category, COALESCE(SUM(amount), 0) as total
@@ -216,9 +216,9 @@ switch ($action) {
         ");
         $exp->execute([$dateFrom, $dateTo]);
         $expensesByCategory = $exp->fetchAll();
-        
+
         $totalExpenses = array_sum(array_column($expensesByCategory, 'total'));
-        
+
         jsonSuccess([
             'revenue' => $revenue,
             'expenses_by_category' => $expensesByCategory,

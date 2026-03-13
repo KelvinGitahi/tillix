@@ -101,13 +101,15 @@ const App = {
      */
     initPage(page) {
         switch (page) {
-            case 'pos':      if (typeof POS !== 'undefined') POS.init(); break;
-            case 'orders':   if (typeof Orders !== 'undefined') Orders.init(); break;
-            case 'clients':  if (typeof Clients !== 'undefined') Clients.init(); break;
-            case 'staff':    if (typeof Staff !== 'undefined') Staff.init(); break;
+            case 'pos': if (typeof POS !== 'undefined') POS.init(); break;
+            case 'orders': if (typeof Orders !== 'undefined') Orders.init(); break;
+            case 'clients': if (typeof Clients !== 'undefined') Clients.init(); break;
+            case 'staff': if (typeof Staff !== 'undefined') Staff.init(); break;
             case 'services': if (typeof Services !== 'undefined') Services.init(); break;
+            case 'suppliers': if (typeof Suppliers !== 'undefined') Suppliers.init(); break;
+            case 'appointments': if (typeof Appointments !== 'undefined') Appointments.init(); break;
             case 'expenses': if (typeof Expenses !== 'undefined') Expenses.init(); break;
-            case 'reports':  if (typeof Reports !== 'undefined') Reports.init(); break;
+            case 'reports': if (typeof Reports !== 'undefined') Reports.init(); break;
             case 'settings': if (typeof Settings !== 'undefined') Settings.init(); break;
         }
     },
@@ -163,7 +165,7 @@ const App = {
             if (resp && resp.success) {
                 this.startAutoSync(resp.frequency, resp.sync_enabled);
             }
-        } catch (e) {}
+        } catch (e) { }
     },
 
     /**
@@ -211,7 +213,7 @@ const App = {
                 headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify({ action: 'logout' })
             });
-        } catch (e) {}
+        } catch (e) { }
         this.showLogin();
     },
 
@@ -226,8 +228,8 @@ const App = {
 
         const id = 'toast-' + Date.now();
         const icon = type === 'success' ? 'check-circle-fill' :
-                     type === 'error' ? 'exclamation-circle-fill' :
-                     'info-circle-fill';
+            type === 'error' ? 'exclamation-circle-fill' :
+                'info-circle-fill';
 
         const html = `
             <div id="${id}" class="toast toast-${type}" role="alert" aria-live="assertive">
@@ -387,7 +389,7 @@ const App = {
         if (!dateStr) return '';
         const d = new Date(dateStr);
         return d.toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' }) +
-               ', ' + d.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit', hour12: true });
+            ', ' + d.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit', hour12: true });
     },
 };
 
