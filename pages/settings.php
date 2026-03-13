@@ -45,6 +45,59 @@
                     <a href="/?page=api/settings&action=backup" class="btn btn-outline-gold" download><i class="bi bi-download me-1"></i> Download Backup</a>
                 </div>
             </div>
+
+            <!-- Remote Sync (Phase 2) -->
+            <div class="col-12">
+                <div class="vt-card">
+                    <div class="d-flex align-items-center justify-content-between mb-3">
+                        <h6 class="vt-card-title mb-0"><i class="bi bi-cloud-arrow-up me-2"></i>Remote Sync <span class="badge badge-status badge-parked ms-2" style="font-size:10px;">Phase 2</span></h6>
+                        <div class="d-flex align-items-center gap-2">
+                            <div id="syncStatusBadge" class="badge-status badge-voided" style="font-size:11px;">Checking...</div>
+                            <button class="btn btn-sm btn-outline-gold" id="btnSyncNow" disabled>
+                                <i class="bi bi-arrow-repeat me-1"></i>Sync Now
+                            </button>
+                        </div>
+                    </div>
+
+                    <div class="row g-3">
+                        <div class="col-md-4">
+                            <label class="form-label">Enable Sync</label>
+                            <select class="form-select" id="setSyncEnabled">
+                                <option value="0">Disabled</option>
+                                <option value="1">Enabled</option>
+                            </select>
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label">VPS URL</label>
+                            <input type="url" class="form-control" id="setVpsUrl" placeholder="https://yourserver.com/viva-vps">
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label">API Key (shared secret)</label>
+                            <input type="password" class="form-control" id="setVpsApiKey" placeholder="Leave blank to keep current">
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label">Auto-sync every (minutes)</label>
+                            <select class="form-select" id="setSyncFreq">
+                                <option value="5">5 min</option>
+                                <option value="15" selected>15 min</option>
+                                <option value="30">30 min</option>
+                                <option value="60">60 min</option>
+                            </select>
+                        </div>
+                        <div class="col-md-8">
+                            <label class="form-label">Last Sync Status</label>
+                            <div id="syncLastStatus" style="font-size:13px; color:var(--vt-text-muted); padding-top:8px;">Not yet synced</div>
+                        </div>
+                    </div>
+
+                    <div class="mt-3 p-3 rounded" style="background:rgba(212,168,67,0.06); border:1px solid rgba(212,168,67,0.15); font-size:12px; color:var(--vt-text-muted);">
+                        <i class="bi bi-info-circle me-1 text-gold"></i>
+                        The local POS pushes changes to your VPS every N minutes when online.
+                        The VPS must have <code style="color:var(--vt-gold);">api/receive.php</code> deployed and the MySQL schema imported.
+                        See <code style="color:var(--vt-gold);">database/schema_mysql_vps.sql</code> for the VPS schema.
+                    </div>
+                </div>
+            </div>
         </div>
 
         <div class="mt-4">

@@ -29,6 +29,28 @@ if (str_starts_with($page, 'api/')) {
     exit;
 }
 
+// Receipt page — standalone printable HTML (bypass shell)
+if ($page === 'receipt') {
+    $receiptFile = __DIR__ . '/pages/receipt.php';
+    if (file_exists($receiptFile)) {
+        require $receiptFile;
+    } else {
+        echo '<p>Receipt page not found</p>';
+    }
+    exit;
+}
+
+// Receipt page — always a standalone full HTML page (new tab)
+if ($page === 'receipt') {
+    $receiptFile = __DIR__ . '/pages/receipt.php';
+    if (file_exists($receiptFile)) {
+        require $receiptFile;
+    } else {
+        echo '<p>Receipt page not found</p>';
+    }
+    exit;
+}
+
 // Page fragment requests (AJAX) — return HTML fragment
 if (!empty($_SERVER['HTTP_X_REQUESTED_WITH']) && 
     strtolower($_SERVER['HTTP_X_REQUESTED_WITH']) === 'xmlhttprequest') {

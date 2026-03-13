@@ -68,43 +68,74 @@ const POS = {
 
     // ===== Rendering =====
 
+    // Returns the display icon for a catalog item based on category name
+    itemIcon(item) {
+        if (item.type === 'product') return '📦';
+        const cat = item.category_name || '';
+        if (cat.includes('Hair'))   return '💇';
+        if (cat.includes('Beauty')) return '💄';
+        if (cat.includes('Nail'))   return '💅';
+        if (cat.includes('Spa'))    return '🧖';
+        if (cat.includes('Drink'))  return '🥤';
+        return '✨';
+    },
+
+    // Renders a single service/product card HTML string
+    renderCard(item) {
+        return `<div class="service-card" data-id="${item.id}" data-type="${item.type}" onclick="POS.addItem(${item.id})">
+            <span class="card-icon">${this.itemIcon(item)}</span>
+            <div class="card-name">${item.name}</div>
+            <div class="card-price">${App.money(item.price)}</div>
+        </div>`;
+    },
+
     renderCatalog() {
         const grid = document.getElementById('catalogGrid');
         if (!grid) return;
 
         const search = (document.getElementById('catalogSearch')?.value || '').toLowerCase();
-        const catId = this.selectedCategory;
+        const catId  = this.selectedCategory;
 
         const filtered = this.catalog.filter(item => {
             const matchSearch = !search || item.name.toLowerCase().includes(search);
-            const matchCat = catId === 'all' || String(item.category_id) === String(catId);
+            const matchCat    = catId === 'all' || String(item.category_id) === String(catId);
             return matchSearch && matchCat;
         });
 
         if (filtered.length === 0) {
-            grid.innerHTML = `
-                <div class="empty-state" style="grid-column:1/-1;">
-                    <i class="bi bi-search"></i>
-                    <p>No items found</p>
-                </div>`;
+            grid.innerHTML = `<div class="empty-state" style="grid-column:1/-1;"><i class="bi bi-search"></i><p>No items found</p></div>`;
             return;
         }
 
-        grid.innerHTML = filtered.map(item => {
-            const icon = item.type === 'product' ? '📦' :
-                         item.category_name?.includes('Hair') ? '💇‍♀️' :
-                         item.category_name?.includes('Beauty') ? '💄' :
-                         item.category_name?.includes('Nail') ? '💅' :
-                         item.category_name?.includes('Spa') ? '🧖‍♀️' :
-                         item.category_name?.includes('Drink') ? '🥤' : '✨';
+        // When "All" tab is active and no search is typed → group by category
+        const groupByCategory = catId === 'all' && !search;
 
-            return `
-                <div class="service-card" data-id="${item.id}" data-type="${item.type}" onclick="POS.addItem(${item.id})">
-                    <span class="card-icon">${icon}</span>
-                    <div class="card-name">${item.name}</div>
-                    <div class="card-price">${App.money(item.price)}</div>
-                </div>`;
-        }).join('');
+        if (!groupByCategory) {
+            // Flat grid for a specific category or search results
+            grid.innerHTML = filtered.map(item => this.renderCard(item)).join('');
+            return;
+        }
+
+        // Build ordered category groups preserving catalog sort order
+        const seen   = new Set();
+        const groups = []; // [{ id, name, items[] }]
+        filtered.forEach(item => {
+            const key = String(item.category_id);
+            if (!seen.has(key)) {
+                seen.add(key);
+                groups.push({ id: key, name: item.category_name || 'Other', items: [] });
+            }
+            groups.find(g => g.id === key).items.push(item);
+        });
+
+        grid.innerHTML = groups.map(group => `
+            <div class="catalog-group">
+                <div class="catalog-group-header">${group.name}</div>
+                <div class="catalog-group-grid">
+                    ${group.items.map(item => this.renderCard(item)).join('')}
+                </div>
+            </div>
+        `).join('');
     },
 
     renderOrder() {
@@ -346,7 +377,8 @@ const POS = {
             const resp = await App.api('orders', orderData, 'POST');
             if (resp.success) {
                 bootstrap.Modal.getInstance(document.getElementById('checkoutModal'))?.hide();
-                App.toast(`Sale complete! Order ${resp.order_number}`, 'success');
+                const printLink = `<a href="/?page=receipt&id=${resp.order_id}" target="_blank" style="color:var(--vt-gold); text-decoration:underline; font-size:12px; margin-left:8px;"><i class="bi bi-printer"></i> Print</a>`;
+                App.toast(`Sale complete! ${resp.order_number} ${printLink}`, 'success');
                 this.clearOrder();
             } else {
                 App.toast(resp.error || 'Failed to complete sale', 'error');
@@ -364,7 +396,6 @@ const POS = {
     async parkOrder() {
         if (this.items.length === 0) return;
 
-        const subtotal = this.items.reduce((sum, i) => sum + (i.unit_price * i.qty), 0);
         const discType = document.getElementById('discountType')?.value || '';
         const discVal = parseFloat(document.getElementById('discountValue')?.value) || 0;
 
@@ -393,7 +424,7 @@ const POS = {
         }
     },
 
-    // ===== Parked Orders =====
+    // ===== Parked Orders (POS modal) =====
 
     async showParkedOrders() {
         try {
@@ -407,10 +438,18 @@ const POS = {
                         <div>
                             <div class="fw-semibold" style="font-size:14px;">${o.order_number}</div>
                             <div style="font-size:12px; color:var(--vt-text-muted);">
-                                ${o.client_name || 'Walk-in'} · ${App.money(o.total)}
+                                ${o.client_name || 'Walk-in'} &middot; ${App.money(o.total)}
+                                &middot; <span style="color:var(--vt-text-dim);">${App.formatDateTime(o.created_at)}</span>
                             </div>
                         </div>
-                        <button class="btn btn-sm btn-gold" onclick="POS.resumeParked(${o.id})">Resume</button>
+                        <div class="d-flex gap-1">
+                            <button class="btn btn-sm btn-gold" onclick="POS.resumeParked(${o.id})">
+                                <i class="bi bi-play-fill me-1"></i>Resume
+                            </button>
+                            <button class="btn btn-sm btn-dark-surface text-danger" title="Delete parked order" onclick="POS.deleteParked(${o.id})">
+                                <i class="bi bi-trash3"></i>
+                            </button>
+                        </div>
                     </div>
                 `).join('');
             }
@@ -434,13 +473,14 @@ const POS = {
                     notes: i.notes || ''
                 }));
 
-                // Set client
+                // Restore client selection
                 if (order.client_id) {
                     document.getElementById('orderClient').value = order.client_id;
                 }
 
-                // Void the parked order so we can re-create it
-                await App.api('orders', { action: 'void', id: orderId, reason: 'Resumed' }, 'POST');
+                // Delete the parked record — it will be re-saved when the user
+                // parks or completes the order, so no duplicate exists.
+                await App.api('orders', { action: 'delete_parked', id: orderId }, 'POST');
 
                 bootstrap.Modal.getInstance(document.getElementById('parkedModal'))?.hide();
                 this.renderOrder();
@@ -449,6 +489,24 @@ const POS = {
             }
         } catch (e) {
             App.toast('Failed to resume order', 'error');
+        }
+    },
+
+    async deleteParked(orderId) {
+        const ok = await App.confirm('Delete this parked order? This cannot be undone.');
+        if (!ok) return;
+        try {
+            const resp = await App.api('orders', { action: 'delete_parked', id: orderId }, 'POST');
+            if (resp.success) {
+                App.toast('Parked order deleted', 'success');
+                // Refresh the parked list in the modal
+                this.showParkedOrders();
+                this.loadParkedCount();
+            } else {
+                App.toast(resp.error || 'Failed to delete', 'error');
+            }
+        } catch (e) {
+            App.toast('Connection error', 'error');
         }
     },
 

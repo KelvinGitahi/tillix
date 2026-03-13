@@ -6,6 +6,7 @@
 const App = {
     currentPage: null,
     pageCache: {},
+    _syncTimer: null,    // background auto-sync interval (Phase 2)
 
     /**
      * Initialise the app
@@ -17,6 +18,8 @@ const App = {
             // Load page from hash or default to POS
             const hash = window.location.hash.replace('#', '') || 'pos';
             this.loadPage(hash);
+            // Re-arm background sync timer on page reload
+            this.initSync();
         }
 
         // Handle hash changes (back/forward)
@@ -129,6 +132,41 @@ const App = {
     },
 
     /**
+     * Start (or restart) the background auto-sync timer.
+     * Called after login and whenever sync settings are saved.
+     * frequencyMinutes=0 or enabled=false stops the timer.
+     */
+    startAutoSync(frequencyMinutes, enabled) {
+        if (this._syncTimer) {
+            clearInterval(this._syncTimer);
+            this._syncTimer = null;
+        }
+        if (!enabled || !frequencyMinutes) return;
+
+        const ms = frequencyMinutes * 60 * 1000;
+        this._syncTimer = setInterval(async () => {
+            try {
+                await this.api('sync', { action: 'run' }, 'POST');
+            } catch (e) {
+                // Non-fatal — network may be down
+            }
+        }, ms);
+    },
+
+    /**
+     * Fetch sync settings from the server and (re)start the timer.
+     * Called after login so the timer runs even if Settings page is never opened.
+     */
+    async initSync() {
+        try {
+            const resp = await this.api('sync', { action: 'status' }, 'GET');
+            if (resp && resp.success) {
+                this.startAutoSync(resp.frequency, resp.sync_enabled);
+            }
+        } catch (e) {}
+    },
+
+    /**
      * Handle successful login
      */
     onLogin(user) {
@@ -152,6 +190,9 @@ const App = {
             });
         }
 
+        // Start background sync timer after login
+        this.initSync();
+
         this.loadPage('pos');
     },
 
@@ -159,6 +200,11 @@ const App = {
      * Lock screen — go back to login
      */
     async lock() {
+        // Stop background sync timer before logging out
+        if (this._syncTimer) {
+            clearInterval(this._syncTimer);
+            this._syncTimer = null;
+        }
         try {
             await fetch('/?page=api/auth', {
                 method: 'POST',

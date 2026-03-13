@@ -9,6 +9,13 @@ const Services = {
         this.loadCategories().then(() => this.loadTab());
         document.getElementById('btnAddItem')?.addEventListener('click', () => this.openAddForm());
         document.getElementById('btnSaveSvcForm')?.addEventListener('click', () => this.saveForm());
+        document.getElementById('btnSaveStockAdj')?.addEventListener('click', () => this.saveStockAdjustment());
+
+        // Show/hide qty hint based on type
+        document.getElementById('saType')?.addEventListener('change', (e) => {
+            const hint = document.getElementById('saQtyHint');
+            if (hint) hint.style.display = e.target.value === 'adjustment' ? 'block' : 'none';
+        });
     },
 
     async loadCategories() {
@@ -21,8 +28,12 @@ const Services = {
     switchTab(tab) {
         this.tab = tab;
         document.querySelectorAll('#svcTabs .vt-tab').forEach(t => t.classList.toggle('active', t.dataset.tab === tab));
-        const label = tab === 'services' ? 'Add Service' : tab === 'products' ? 'Add Product' : 'Add Category';
-        document.getElementById('addItemLabel').textContent = label;
+        const label = tab === 'services' ? 'Add Service' : tab === 'products' ? 'Add Product' : tab === 'categories' ? 'Add Category' : null;
+        const btnAdd = document.getElementById('btnAddItem');
+        if (btnAdd) {
+            btnAdd.style.display = label ? '' : 'none';
+            document.getElementById('addItemLabel').textContent = label || '';
+        }
         this.loadTab();
     },
 
@@ -57,11 +68,14 @@ const Services = {
                         <td>${App.money(p.sell_price)}</td>
                         <td><span class="${p.stock_qty <= p.low_stock_threshold ? 'text-danger fw-bold' : ''}">${p.stock_qty}</span></td>
                         <td><span class="badge-status ${p.is_active ? 'badge-completed' : 'badge-voided'}">${p.is_active ? 'Active' : 'Hidden'}</span></td>
-                        <td><button class="btn btn-sm btn-dark-surface" onclick='Services.editProduct(${JSON.stringify(p).replace(/'/g, "&#39;")})'><i class="bi bi-pencil"></i></button></td>
+                        <td class="d-flex gap-1">
+                            <button class="btn btn-sm btn-dark-surface" title="Edit" onclick='Services.editProduct(${JSON.stringify(p).replace(/'/g, "&#39;")})'><i class="bi bi-pencil"></i></button>
+                            <button class="btn btn-sm btn-outline-gold" title="Adjust Stock" onclick="Services.openStockAdjust(${p.id}, '${p.name.replace(/'/g, "\\'")}')" ><i class="bi bi-box-arrow-in-down"></i></button>
+                        </td>
                     </tr>`).join('')}
                 </tbody></table></div>`;
             } catch (e) {}
-        } else {
+        } else if (this.tab === 'categories') {
             content.innerHTML = `<div class="table-responsive"><table class="table table-dark-custom"><thead><tr><th>Category</th><th>Type</th><th>Status</th><th></th></tr></thead><tbody>
                 ${this.categories.map(c => `<tr>
                     <td><strong>${c.name}</strong></td>
@@ -70,6 +84,119 @@ const Services = {
                     <td><button class="btn btn-sm btn-dark-surface" onclick="Services.editCategory(${c.id}, '${c.name.replace(/'/g, "\\'")}', ${c.is_active})"><i class="bi bi-pencil"></i></button></td>
                 </tr>`).join('')}
             </tbody></table></div>`;
+        } else if (this.tab === 'stock') {
+            await this.loadStockLog(content);
+        }
+    },
+
+    async loadStockLog(content) {
+        try {
+            const today = new Date().toISOString().split('T')[0];
+            const monthStart = today.substring(0, 8) + '01';
+
+            // Build filter UI
+            content.innerHTML = `
+                <div class="filter-bar mb-3">
+                    <div><label class="form-label mb-1">From</label><input type="date" class="form-control" id="slFrom" value="${monthStart}"></div>
+                    <div><label class="form-label mb-1">To</label><input type="date" class="form-control" id="slTo" value="${today}"></div>
+                    <div><label class="form-label mb-1">Type</label>
+                        <select class="form-select" id="slType">
+                            <option value="">All</option>
+                            <option value="purchase">Purchase</option>
+                            <option value="sale">Sale</option>
+                            <option value="used">Used</option>
+                            <option value="adjustment">Adjustment</option>
+                        </select>
+                    </div>
+                    <div class="d-flex align-items-end">
+                        <button class="btn btn-gold btn-sm" onclick="Services.refreshStockLog()"><i class="bi bi-arrow-clockwise me-1"></i>Filter</button>
+                    </div>
+                </div>
+                <div id="stockLogTable">Loading...</div>`;
+
+            await this.refreshStockLog();
+        } catch (e) {
+            content.innerHTML = '<div class="empty-state"><i class="bi bi-exclamation-circle"></i><p>Error loading stock log</p></div>';
+        }
+    },
+
+    async refreshStockLog() {
+        const tableEl = document.getElementById('stockLogTable');
+        if (!tableEl) return;
+        tableEl.innerHTML = '<div class="text-center py-3"><div class="spinner-border spinner-border-sm text-gold"></div></div>';
+
+        try {
+            const resp = await App.api('stock', {
+                action: 'list',
+                date_from: document.getElementById('slFrom')?.value,
+                date_to: document.getElementById('slTo')?.value,
+                type: document.getElementById('slType')?.value || '',
+            }, 'GET');
+
+            if (!resp.success || resp.movements.length === 0) {
+                tableEl.innerHTML = '<div class="text-center text-muted-custom py-4">No stock movements found for this period.</div>';
+                return;
+            }
+
+            tableEl.innerHTML = `
+                <div class="table-responsive">
+                    <table class="table table-dark-custom table-hover">
+                        <thead><tr><th>Date</th><th>Product</th><th>Type</th><th>Qty</th><th>Reason</th><th>By</th></tr></thead>
+                        <tbody>
+                            ${resp.movements.map(m => {
+                                const qtyColor = m.qty > 0 ? 'var(--vt-success)' : 'var(--vt-danger)';
+                                const typeBadge = m.type === 'purchase' ? 'badge-completed' :
+                                                  m.type === 'sale'     ? 'badge-cash' :
+                                                  m.type === 'used'     ? 'badge-card' : 'badge-parked';
+                                return `<tr>
+                                    <td>${App.formatDateTime(m.created_at)}</td>
+                                    <td><strong>${m.product_name}</strong></td>
+                                    <td><span class="badge-status ${typeBadge}">${m.type}</span></td>
+                                    <td style="color:${qtyColor}; font-weight:700;">${m.qty > 0 ? '+' : ''}${m.qty}</td>
+                                    <td>${m.reason || '—'}</td>
+                                    <td>${m.user_name || '—'}</td>
+                                </tr>`;
+                            }).join('')}
+                        </tbody>
+                    </table>
+                </div>`;
+        } catch (e) {
+            tableEl.innerHTML = '<div class="text-center text-danger py-3">Error loading movements</div>';
+        }
+    },
+
+    openStockAdjust(id, name) {
+        document.getElementById('saProductId').value = id;
+        document.getElementById('saProductName').textContent = name;
+        document.getElementById('saType').value = 'purchase';
+        document.getElementById('saQty').value = '';
+        document.getElementById('saReason').value = '';
+        document.getElementById('saQtyHint').style.display = 'none';
+        new bootstrap.Modal(document.getElementById('stockAdjustModal')).show();
+    },
+
+    async saveStockAdjustment() {
+        const productId = document.getElementById('saProductId').value;
+        const type      = document.getElementById('saType').value;
+        const qty       = parseInt(document.getElementById('saQty').value);
+        const reason    = document.getElementById('saReason').value.trim();
+
+        if (!productId || !type || isNaN(qty) || qty === 0) {
+            App.toast('Product, type, and a non-zero quantity are required', 'error');
+            return;
+        }
+
+        try {
+            const resp = await App.api('stock', { action: 'adjust', product_id: productId, type, qty, reason }, 'POST');
+            if (resp.success) {
+                bootstrap.Modal.getInstance(document.getElementById('stockAdjustModal'))?.hide();
+                App.toast('Stock updated', 'success');
+                this.loadTab(); // Refresh products list
+            } else {
+                App.toast(resp.error, 'error');
+            }
+        } catch (e) {
+            App.toast('Connection error', 'error');
         }
     },
 

@@ -153,6 +153,11 @@ const Orders = {
                     <button class="btn btn-sm btn-outline-gold" onclick="Orders.printReceipt(${o.id})"><i class="bi bi-printer me-1"></i>Print</button>
                     <button class="btn btn-sm btn-dark-surface text-danger" onclick="Orders.voidOrder(${o.id})"><i class="bi bi-x-circle me-1"></i>Void</button>
                 `;
+            } else if (o.status === 'parked') {
+                footer.innerHTML = `
+                    <button class="btn btn-sm btn-gold" onclick="Orders.resumeParkedFromOrders(${o.id})"><i class="bi bi-play-fill me-1"></i>Resume in POS</button>
+                    <button class="btn btn-sm btn-dark-surface text-danger" onclick="Orders.deleteParked(${o.id})"><i class="bi bi-trash3 me-1"></i>Delete</button>
+                `;
             }
 
         } catch (e) {
@@ -179,7 +184,32 @@ const Orders = {
         }
     },
 
+    async resumeParkedFromOrders(id) {
+        // Navigate to POS, then resume the order there
+        bootstrap.Modal.getInstance(document.getElementById('orderDetailModal'))?.hide();
+        await App.loadPage('pos');
+        // Small delay to let POS init, then trigger resume
+        setTimeout(() => POS.resumeParked(id), 500);
+    },
+
+    async deleteParked(id) {
+        const ok = await App.confirm('Delete this parked order? This cannot be undone.');
+        if (!ok) return;
+        try {
+            const resp = await App.api('orders', { action: 'delete_parked', id }, 'POST');
+            if (resp.success) {
+                bootstrap.Modal.getInstance(document.getElementById('orderDetailModal'))?.hide();
+                App.toast('Parked order deleted', 'success');
+                this.load();
+            } else {
+                App.toast(resp.error || 'Failed to delete', 'error');
+            }
+        } catch (e) {
+            App.toast('Connection error', 'error');
+        }
+    },
+
     printReceipt(id) {
-        window.open(`/?page=api/orders&action=get&id=${id}`, '_blank');
+        window.open(`/?page=receipt&id=${id}`, '_blank');
     }
 };

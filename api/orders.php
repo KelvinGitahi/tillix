@@ -203,7 +203,7 @@ switch ($action) {
         jsonSuccess(['order' => $order]);
         break;
 
-    // ========= Void an order =========
+    // ========= Void an order (completed → voided, admin only) =========
     case 'void':
         if ($method !== 'POST') jsonError('POST required');
         requireAdmin();
@@ -220,6 +220,26 @@ switch ($action) {
         }
         
         jsonSuccess([], 'Order voided');
+        break;
+
+    // ========= Delete a parked order (any authenticated user) =========
+    case 'delete_parked':
+        if ($method !== 'POST') jsonError('POST required');
+        
+        $id = intval($input['id'] ?? 0);
+        if (!$id) jsonError('Order ID required');
+        
+        // Only allow deleting parked orders — never completed/voided ones
+        $check = $db->prepare("SELECT id FROM orders WHERE id = ? AND status = 'parked'");
+        $check->execute([$id]);
+        if (!$check->fetch()) {
+            jsonError('Parked order not found');
+        }
+        
+        // Cascade delete handled by ON DELETE CASCADE on order_items / payments
+        $db->prepare("DELETE FROM orders WHERE id = ? AND status = 'parked'")->execute([$id]);
+        
+        jsonSuccess([], 'Parked order deleted');
         break;
 
     // ========= Complete a parked order =========
