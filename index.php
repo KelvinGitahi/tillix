@@ -242,7 +242,7 @@ $currentUser = getCurrentUser();
         window.APP = {
             isLoggedIn: <?php echo $isLoggedIn ? 'true' : 'false'; ?>,
             user: <?php echo $currentUser ? json_encode($currentUser) : 'null'; ?>,
-            currency: '<?php echo CURRENCY_SYMBOL; ?>',
+            currency: '<?php echo VT_CURRENCY_SYMBOL; ?>',
         };
     </script>
 

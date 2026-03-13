@@ -9,7 +9,7 @@ require_once __DIR__ . '/../config.php';
  * Format amount in Kenyan Shillings
  */
 function formatMoney(float $amount): string {
-    return CURRENCY_SYMBOL . ' ' . number_format($amount, 0);
+    return VT_CURRENCY_SYMBOL . ' ' . number_format($amount, 0);
 }
 
 /**

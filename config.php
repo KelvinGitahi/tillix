@@ -24,7 +24,7 @@ define('PIN_MAX_LENGTH', 6);
 
 // Currency
 define('CURRENCY_CODE', 'KES');
-define('CURRENCY_SYMBOL', 'KSh');
+define('VT_CURRENCY_SYMBOL', 'KSh');
 
 // Tax (VAT in Kenya = 16%, disabled by default)
 define('TAX_ENABLED', false);
