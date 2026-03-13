@@ -30,6 +30,7 @@ const Orders = {
             btn.addEventListener('click', (e) => {
                 document.querySelectorAll('#paymentMethods .payment-method-btn').forEach(b => b.classList.remove('selected'));
                 e.currentTarget.classList.add('selected');
+                this.toggleMpesaRef();
             });
         });
 
@@ -37,11 +38,15 @@ const Orders = {
             const inputs = document.getElementById('splitPaymentInputs');
             if (e.target.checked) inputs.classList.remove('d-none');
             else inputs.classList.add('d-none');
+            this.toggleMpesaRef();
         });
 
         const splitInputs = ['splitMpesa', 'splitCash', 'splitCard'];
         splitInputs.forEach(id => {
-            document.getElementById(id)?.addEventListener('input', () => this.updateSplitRemaining());
+            document.getElementById(id)?.addEventListener('input', () => {
+                this.updateSplitRemaining();
+                if(id === 'splitMpesa') this.toggleMpesaRef();
+            });
         });
 
         document.getElementById('btnCompleteSale')?.addEventListener('click', () => this.completeSale());
@@ -248,11 +253,27 @@ const Orders = {
         document.getElementById('splitMpesa').value = '';
         document.getElementById('splitCash').value = '';
         document.getElementById('splitCard').value = '';
+        document.getElementById('mpesaReference').value = '';
 
         document.querySelectorAll('#paymentMethods .payment-method-btn').forEach(b => b.classList.remove('selected'));
-        document.querySelector('#paymentMethods [data-method="mpesa"]')?.classList.add('selected');
+        const mpesaBtn = document.querySelector('#paymentMethods [data-method="mpesa"]');
+        if (mpesaBtn) mpesaBtn.classList.add('selected');
+
+        this.toggleMpesaRef();
 
         new bootstrap.Modal(document.getElementById('checkoutModal')).show();
+    },
+
+    toggleMpesaRef() {
+        const isSplit = document.getElementById('splitPayment')?.checked;
+        const method = document.querySelector('#paymentMethods .payment-method-btn.selected')?.dataset.method;
+        const mpesaAmount = parseFloat(document.getElementById('splitMpesa')?.value) || 0;
+        
+        const showRef = (isSplit && mpesaAmount > 0) || (!isSplit && method === 'mpesa');
+        const refContainer = document.getElementById('mpesaRefContainer');
+        if (refContainer) {
+            refContainer.style.display = showRef ? 'block' : 'none';
+        }
     },
 
     updateSplitRemaining() {
@@ -275,6 +296,7 @@ const Orders = {
         const orderId = document.getElementById('checkoutOrderId').value;
         const total = parseFloat(document.getElementById('checkoutTotal').dataset.rawTotal) || 0;
         const isSplit = document.getElementById('splitPayment')?.checked;
+        const mpesaRef = document.getElementById('mpesaReference')?.value?.trim() || '';
 
         let payments = [];
 
@@ -289,11 +311,21 @@ const Orders = {
                 return;
             }
 
-            if (mpesa > 0) payments.push({ method: 'mpesa', amount: mpesa });
+            if (mpesa > 0 && !mpesaRef) {
+                App.toast('M-Pesa Reference Code is required', 'error');
+                return;
+            }
+
+            if (mpesa > 0) payments.push({ method: 'mpesa', amount: mpesa, reference: mpesaRef });
             if (cash > 0)  payments.push({ method: 'cash', amount: cash });
             if (card > 0)  payments.push({ method: 'card', amount: card });
         } else {
-            payments = [{ method: this.getSelectedPaymentMethod(), amount: total }];
+            const method = this.getSelectedPaymentMethod();
+            if (method === 'mpesa' && !mpesaRef) {
+                App.toast('M-Pesa Reference Code is required', 'error');
+                return;
+            }
+            payments = [{ method: method, amount: total, reference: method === 'mpesa' ? mpesaRef : null }];
         }
 
         const btn = document.getElementById('btnCompleteSale');

@@ -238,10 +238,16 @@ switch ($action) {
         if (!$id) jsonError('Order ID required');
         
         // Only allow deleting parked orders — never completed/voided ones
-        $check = $db->prepare("SELECT id FROM orders WHERE id = ? AND status = 'parked'");
+        $check = $db->prepare("SELECT id, user_id FROM orders WHERE id = ? AND status = 'parked'");
         $check->execute([$id]);
-        if (!$check->fetch()) {
+        $order = $check->fetch();
+        if (!$order) {
             jsonError('Parked order not found');
+        }
+
+        // Ownership check for stylists
+        if (!isAdmin() && getCurrentUser()['role'] !== 'cashier' && $order['user_id'] != getCurrentUser()['id']) {
+            jsonError('You can only delete your own parked orders');
         }
         
         // Cascade delete handled by ON DELETE CASCADE on order_items / payments
@@ -258,6 +264,16 @@ switch ($action) {
         $payments = $input['payments'] ?? [];
         if (!$id || empty($payments)) jsonError('Order ID and payments required');
         
+        // Ownership check for stylists
+        $check = $db->prepare("SELECT user_id FROM orders WHERE id = ? AND status = 'parked'");
+        $check->execute([$id]);
+        $order = $check->fetch();
+        if (!$order) jsonError('Parked order not found');
+
+        if (!isAdmin() && getCurrentUser()['role'] !== 'cashier' && $order['user_id'] != getCurrentUser()['id']) {
+            jsonError('You can only complete your own parked orders');
+        }
+
         $db->beginTransaction();
         try {
             $db->prepare("UPDATE orders SET status = 'completed' WHERE id = ? AND status = 'parked'")->execute([$id]);
@@ -277,22 +293,37 @@ switch ($action) {
 
     // ========= Get parked orders =========
     case 'parked':
-        $stmt = $db->query("
+        $where = "WHERE o.status = 'parked'";
+        $params = [];
+        if (!isAdmin() && getCurrentUser()['role'] !== 'cashier') {
+            $where .= " AND o.user_id = ?";
+            $params[] = getCurrentUser()['id'];
+        }
+
+        $stmt = $db->prepare("
             SELECT o.*, c.name as client_name, u.name as cashier_name
             FROM orders o
             LEFT JOIN clients c ON o.client_id = c.id
             LEFT JOIN users u ON o.user_id = u.id
-            WHERE o.status = 'parked'
+            $where
             ORDER BY o.created_at DESC
         ");
+        $stmt->execute($params);
         jsonSuccess(['orders' => $stmt->fetchAll()]);
         break;
 
     // ========= Today's summary =========
     case 'today':
         $today = date('Y-m-d');
-        $sales = $db->prepare("SELECT COALESCE(SUM(total), 0) as revenue, COUNT(*) as count FROM orders WHERE DATE(created_at) = ? AND status = 'completed'");
-        $sales->execute([$today]);
+        $where = "WHERE DATE(created_at) = ? AND status = 'completed'";
+        $params = [$today];
+        if (!isAdmin() && getCurrentUser()['role'] !== 'cashier') {
+            $where .= " AND user_id = ?";
+            $params[] = getCurrentUser()['id'];
+        }
+
+        $sales = $db->prepare("SELECT COALESCE(SUM(total), 0) as revenue, COUNT(*) as count FROM orders $where");
+        $sales->execute($params);
         $summary = $sales->fetch();
         
         jsonSuccess(['summary' => $summary]);

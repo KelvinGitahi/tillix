@@ -10,10 +10,14 @@
             <ul class="vt-tabs" id="reportTabs">
                 <li class="vt-tab active" data-tab="dashboard" onclick="Reports.switchTab('dashboard')">Dashboard</li>
                 <li class="vt-tab" data-tab="sales" onclick="Reports.switchTab('sales')">Sales</li>
-                <li class="vt-tab" data-tab="stylists" onclick="Reports.switchTab('stylists')">Stylists</li>
+                <?php if (isAdmin() || getCurrentUser()['role'] === 'cashier'): ?>
+                    <li class="vt-tab" data-tab="stylists" onclick="Reports.switchTab('stylists')">Stylists</li>
+                <?php endif; ?>
                 <li class="vt-tab" data-tab="services" onclick="Reports.switchTab('services')">Services</li>
-                <li class="vt-tab" data-tab="clients" onclick="Reports.switchTab('clients')">Clients</li>
-                <li class="vt-tab" data-tab="pnl" onclick="Reports.switchTab('pnl')">Profit & Loss</li>
+                <?php if (isAdmin() || getCurrentUser()['role'] === 'cashier'): ?>
+                    <li class="vt-tab" data-tab="clients" onclick="Reports.switchTab('clients')">Clients</li>
+                    <li class="vt-tab" data-tab="pnl" onclick="Reports.switchTab('pnl')">Profit & Loss</li>
+                <?php endif; ?>
             </ul>
             <div class="filter-bar d-none" id="reportDateFilter">
                 <input type="date" class="form-control" id="reportFrom">

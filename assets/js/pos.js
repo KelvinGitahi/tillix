@@ -313,13 +313,29 @@ const POS = {
         document.getElementById('splitMpesa').value = '';
         document.getElementById('splitCash').value = '';
         document.getElementById('splitCard').value = '';
+        document.getElementById('mpesaReference').value = '';
 
         // Reset payment method selection
         document.querySelectorAll('#paymentMethods .payment-method-btn').forEach(b => b.classList.remove('selected'));
-        document.querySelector('#paymentMethods [data-method="mpesa"]')?.classList.add('selected');
+        const mpesaBtn = document.querySelector('#paymentMethods [data-method="mpesa"]');
+        if (mpesaBtn) mpesaBtn.classList.add('selected');
+
+        POS.toggleMpesaRef();
 
         const modal = new bootstrap.Modal(document.getElementById('checkoutModal'));
         modal.show();
+    },
+
+    toggleMpesaRef() {
+        const isSplit = document.getElementById('splitPayment')?.checked;
+        const method = document.querySelector('#paymentMethods .payment-method-btn.selected')?.dataset.method;
+        const mpesaAmount = parseFloat(document.getElementById('splitMpesa')?.value) || 0;
+        
+        const showRef = (isSplit && mpesaAmount > 0) || (!isSplit && method === 'mpesa');
+        const refContainer = document.getElementById('mpesaRefContainer');
+        if (refContainer) {
+            refContainer.style.display = showRef ? 'block' : 'none';
+        }
     },
 
     getSelectedPaymentMethod() {
@@ -336,6 +352,7 @@ const POS = {
         const total = Math.max(0, subtotal - discount);
 
         const isSplit = document.getElementById('splitPayment')?.checked;
+        const mpesaRef = document.getElementById('mpesaReference')?.value?.trim() || '';
         let payments = [];
 
         if (isSplit) {
@@ -349,11 +366,21 @@ const POS = {
                 return;
             }
 
-            if (mpesa > 0) payments.push({ method: 'mpesa', amount: mpesa });
+            if (mpesa > 0 && !mpesaRef) {
+                App.toast('M-Pesa Reference Code is required', 'error');
+                return;
+            }
+
+            if (mpesa > 0) payments.push({ method: 'mpesa', amount: mpesa, reference: mpesaRef });
             if (cash > 0)  payments.push({ method: 'cash', amount: cash });
             if (card > 0)  payments.push({ method: 'card', amount: card });
         } else {
-            payments = [{ method: this.getSelectedPaymentMethod(), amount: total }];
+            const method = this.getSelectedPaymentMethod();
+            if (method === 'mpesa' && !mpesaRef) {
+                App.toast('M-Pesa Reference Code is required', 'error');
+                return;
+            }
+            payments = [{ method: method, amount: total, reference: method === 'mpesa' ? mpesaRef : null }];
         }
 
         const orderData = {

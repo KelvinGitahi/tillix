@@ -147,6 +147,12 @@ $stylists = $db->query("SELECT id, name FROM users WHERE is_active = 1 AND role 
                     </button>
                 </div>
 
+                <!-- M-Pesa Reference -->
+                <div class="mt-3" id="mpesaRefContainer">
+                    <label class="form-label text-success">M-Pesa Reference Code *</label>
+                    <input type="text" class="form-control form-control-sm text-uppercase" id="mpesaReference" placeholder="e.g. QFE2KJ9P">
+                </div>
+
                 <!-- Split payment toggle -->
                 <div class="form-check mb-3">
                     <input class="form-check-input" type="checkbox" id="splitPayment">

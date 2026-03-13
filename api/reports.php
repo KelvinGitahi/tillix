@@ -6,10 +6,12 @@
 require_once __DIR__ . '/../includes/helpers.php';
 require_once __DIR__ . '/../database/connection.php';
 requireAuth();
-// Restrict all global reporting and analytics strictly to admin/cashier user roles.
-requireAdmin();
 
 $db = getDB();
+$user = getCurrentUser();
+$isAdmin = isAdmin() || $user['role'] === 'cashier';
+$myId = $user['id'];
+
 $action = $_GET['action'] ?? (getJsonInput()['action'] ?? '');
 
 switch ($action) {
@@ -19,32 +21,38 @@ switch ($action) {
         $weekStart = date('Y-m-d', strtotime('monday this week'));
         $monthStart = date('Y-m-01');
 
+        $whereClause = $isAdmin ? "" : " AND id IN (SELECT order_id FROM order_items WHERE stylist_id = $myId)";
+        $whereClauseItem = $isAdmin ? "" : " AND oi.stylist_id = $myId";
+
         // Today's sales
-        $todaySales = $db->prepare("SELECT COALESCE(SUM(total), 0) as revenue, COUNT(*) as count FROM orders WHERE DATE(created_at) = ? AND status = 'completed'");
+        $todaySales = $db->prepare("SELECT COALESCE(SUM(total), 0) as revenue, COUNT(*) as count FROM orders WHERE DATE(created_at) = ? AND status = 'completed'" . $whereClause);
         $todaySales->execute([$today]);
         $todayData = $todaySales->fetch();
 
         // This week
-        $weekSales = $db->prepare("SELECT COALESCE(SUM(total), 0) as revenue, COUNT(*) as count FROM orders WHERE DATE(created_at) >= ? AND status = 'completed'");
+        $weekSales = $db->prepare("SELECT COALESCE(SUM(total), 0) as revenue, COUNT(*) as count FROM orders WHERE DATE(created_at) >= ? AND status = 'completed'" . $whereClause);
         $weekSales->execute([$weekStart]);
         $weekData = $weekSales->fetch();
 
         // This month
-        $monthSales = $db->prepare("SELECT COALESCE(SUM(total), 0) as revenue, COUNT(*) as count FROM orders WHERE DATE(created_at) >= ? AND status = 'completed'");
+        $monthSales = $db->prepare("SELECT COALESCE(SUM(total), 0) as revenue, COUNT(*) as count FROM orders WHERE DATE(created_at) >= ? AND status = 'completed'" . $whereClause);
         $monthSales->execute([$monthStart]);
         $monthData = $monthSales->fetch();
 
-        // Month expenses
-        $monthExp = $db->prepare("SELECT COALESCE(SUM(amount), 0) FROM expenses WHERE expense_date >= ?");
-        $monthExp->execute([$monthStart]);
-        $monthExpenses = $monthExp->fetchColumn();
+        // Month expenses (Admin only)
+        $monthExpenses = 0;
+        if ($isAdmin) {
+            $monthExp = $db->prepare("SELECT COALESCE(SUM(amount), 0) FROM expenses WHERE expense_date >= ?");
+            $monthExp->execute([$monthStart]);
+            $monthExpenses = $monthExp->fetchColumn();
+        }
 
         // Top 5 services this month
         $topServices = $db->prepare("
             SELECT oi.item_name, COUNT(*) as count, SUM(oi.line_total) as revenue
             FROM order_items oi
             JOIN orders o ON oi.order_id = o.id
-            WHERE DATE(o.created_at) >= ? AND o.status = 'completed'
+            WHERE DATE(o.created_at) >= ? AND o.status = 'completed' $whereClauseItem
             GROUP BY oi.item_name
             ORDER BY count DESC
             LIMIT 5
@@ -55,17 +63,17 @@ switch ($action) {
         $trend = $db->prepare("
             SELECT DATE(created_at) as date, COALESCE(SUM(total), 0) as revenue
             FROM orders
-            WHERE DATE(created_at) >= DATE('now', '-6 days') AND status = 'completed'
+            WHERE DATE(created_at) >= DATE('now', '-6 days') AND status = 'completed' $whereClause
             GROUP BY DATE(created_at)
             ORDER BY date
         ");
         $trend->execute();
 
-        // Client count
-        $clientCount = $db->query("SELECT COUNT(*) FROM clients")->fetchColumn();
+        // Client count (Admin only context or global? Usually global for biz)
+        $clientCount = $isAdmin ? $db->query("SELECT COUNT(*) FROM clients")->fetchColumn() : 0;
 
-        // Low stock alerts
-        $lowStock = $db->query("SELECT name, stock_qty, reorder_level FROM products WHERE is_active = 1 AND stock_qty <= reorder_level AND reorder_level > 0")->fetchAll();
+        // Low stock alerts (Admin only)
+        $lowStock = $isAdmin ? $db->query("SELECT name, stock_qty, reorder_level FROM products WHERE is_active = 1 AND stock_qty <= reorder_level AND reorder_level > 0")->fetchAll() : [];
 
         jsonSuccess([
             'today' => $todayData,
@@ -83,14 +91,16 @@ switch ($action) {
     case 'sales':
         $dateFrom = $_GET['date_from'] ?? date('Y-m-01');
         $dateTo = $_GET['date_to'] ?? date('Y-m-d');
+        $whereClause = $isAdmin ? "" : " AND o.id IN (SELECT order_id FROM order_items WHERE stylist_id = $myId)";
+        $whereClauseP = $isAdmin ? "" : " AND p.order_id IN (SELECT order_id FROM order_items WHERE stylist_id = $myId)";
 
         // By day
         $daily = $db->prepare("
             SELECT DATE(created_at) as date, 
                    COUNT(*) as orders, 
                    COALESCE(SUM(total), 0) as revenue
-            FROM orders 
-            WHERE DATE(created_at) BETWEEN ? AND ? AND status = 'completed'
+            FROM orders o
+            WHERE DATE(created_at) BETWEEN ? AND ? AND status = 'completed' $whereClause
             GROUP BY DATE(created_at)
             ORDER BY date
         ");
@@ -101,7 +111,7 @@ switch ($action) {
             SELECT p.method, COUNT(DISTINCT p.order_id) as orders, COALESCE(SUM(p.amount), 0) as total
             FROM payments p
             JOIN orders o ON p.order_id = o.id
-            WHERE DATE(o.created_at) BETWEEN ? AND ? AND o.status = 'completed'
+            WHERE DATE(o.created_at) BETWEEN ? AND ? AND o.status = 'completed' $whereClauseP
             GROUP BY p.method
         ");
         $byMethod->execute([$dateFrom, $dateTo]);
@@ -109,8 +119,8 @@ switch ($action) {
         // Totals
         $totals = $db->prepare("
             SELECT COUNT(*) as orders, COALESCE(SUM(total), 0) as revenue, COALESCE(SUM(discount_value), 0) as discounts
-            FROM orders
-            WHERE DATE(created_at) BETWEEN ? AND ? AND status = 'completed'
+            FROM orders o
+            WHERE DATE(created_at) BETWEEN ? AND ? AND status = 'completed' $whereClause
         ");
         $totals->execute([$dateFrom, $dateTo]);
 
@@ -123,6 +133,7 @@ switch ($action) {
 
     // ========= Stylist performance =========
     case 'stylists':
+        requireAdmin();
         $dateFrom = $_GET['date_from'] ?? date('Y-m-01');
         $dateTo = $_GET['date_to'] ?? date('Y-m-d');
 
@@ -147,6 +158,7 @@ switch ($action) {
     case 'popular_services':
         $dateFrom = $_GET['date_from'] ?? date('Y-m-01');
         $dateTo = $_GET['date_to'] ?? date('Y-m-d');
+        $whereClauseItem = $isAdmin ? "" : " AND oi.stylist_id = $myId";
 
         $stmt = $db->prepare("
             SELECT oi.item_name as name, 
@@ -154,7 +166,7 @@ switch ($action) {
                    COALESCE(SUM(oi.line_total), 0) as revenue
             FROM order_items oi
             JOIN orders o ON oi.order_id = o.id
-            WHERE DATE(o.created_at) BETWEEN ? AND ? AND o.status = 'completed'
+            WHERE DATE(o.created_at) BETWEEN ? AND ? AND o.status = 'completed' $whereClauseItem
             GROUP BY oi.item_name
             ORDER BY count DESC
         ");
@@ -165,6 +177,7 @@ switch ($action) {
 
     // ========= Client report =========
     case 'client_report':
+        requireAdmin();
         $dateFrom = $_GET['date_from'] ?? date('Y-m-01');
         $dateTo = $_GET['date_to'] ?? date('Y-m-d');
 
@@ -200,6 +213,7 @@ switch ($action) {
 
     // ========= Profit & Loss =========
     case 'pnl':
+        requireAdmin();
         $dateFrom = $_GET['date_from'] ?? date('Y-m-01');
         $dateTo = $_GET['date_to'] ?? date('Y-m-d');
 

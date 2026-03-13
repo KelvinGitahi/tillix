@@ -110,6 +110,12 @@
                     </div>
                 </div>
 
+                <!-- M-Pesa Reference -->
+                <div class="mb-3" id="mpesaRefContainer">
+                    <label class="form-label text-success">M-Pesa Reference Code *</label>
+                    <input type="text" class="form-control form-control-sm text-uppercase" id="mpesaReference" placeholder="e.g. QFE2KJ9P">
+                </div>
+
                 <!-- Split payment toggle -->
                 <div class="form-check mb-3">
                     <input class="form-check-input" type="checkbox" id="splitPayment">
