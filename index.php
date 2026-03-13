@@ -161,6 +161,12 @@ $currentUser = getCurrentUser();
                     </a>
                 </li>
                 <li class="admin-only <?php echo isAdmin() ? '' : 'd-none'; ?>">
+                    <a href="#products" class="nav-link" data-page="products">
+                        <i class="bi bi-box-seam"></i>
+                        <span>Products</span>
+                    </a>
+                </li>
+                <li class="admin-only <?php echo isAdmin() ? '' : 'd-none'; ?>">
                     <a href="#staff" class="nav-link" data-page="staff">
                         <i class="bi bi-person-badge"></i>
                         <span>Staff</span>
@@ -240,6 +246,7 @@ $currentUser = getCurrentUser();
     <script src="/assets/js/clients.js"></script>
     <script src="/assets/js/staff.js"></script>
     <script src="/assets/js/services.js"></script>
+    <script src="/assets/js/products.js"></script>
     <script src="/assets/js/suppliers.js"></script>
     <script src="/assets/js/appointments.js"></script>
     <script src="/assets/js/expenses.js"></script>

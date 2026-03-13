@@ -5,7 +5,10 @@
 
 require_once __DIR__ . '/../includes/helpers.php';
 require_once __DIR__ . '/../database/connection.php';
+// Require auth for API access
 requireAuth();
+// Restrict viewing and logging to admins/cashiers according to the request. We will strictly use requireAdmin for bird's-eye global data.
+requireAdmin();
 
 $db = getDB();
 $method = $_SERVER['REQUEST_METHOD'];

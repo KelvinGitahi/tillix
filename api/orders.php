@@ -142,6 +142,14 @@ switch ($action) {
             $params[] = $status;
         }
         
+        // Restrict list matching for plain stylists
+        if (!isAdmin() && getCurrentUser()['role'] !== 'cashier') {
+            $myId = getCurrentUser()['id'];
+            $where[] = "(o.user_id = ? OR o.id IN (SELECT order_id FROM order_items WHERE stylist_id = ?))";
+            $params[] = $myId;
+            $params[] = $myId;
+        }
+
         if ($search) {
             $where[] = "(o.order_number LIKE ? OR c.name LIKE ? OR c.phone LIKE ?)";
             $params[] = "%$search%";

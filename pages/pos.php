@@ -177,10 +177,10 @@ $stylists = $db->query("SELECT id, name FROM users WHERE is_active = 1 AND role 
                     <label class="form-label">Tip (optional)</label>
                     <div class="d-flex gap-2">
                         <input type="number" class="form-control form-control-sm" id="tipAmount" placeholder="0" min="0" style="width:120px;">
-                        <select class="form-select form-select-sm stylist-select" id="tipStylist" style="max-width:none; flex:1;">
+                        <select class="form-select form-select-sm stylist-select" id="tipStylist" style="max-width:none; flex:1;" <?php echo (getCurrentUser()['role'] === 'stylist') ? 'disabled' : ''; ?>>
                             <option value="">Tip for...</option>
                             <?php foreach ($stylists as $s): ?>
-                                <option value="<?php echo $s['id']; ?>"><?php echo clean($s['name']); ?></option>
+                                <option value="<?php echo $s['id']; ?>" <?php echo ((getCurrentUser()['role'] === 'stylist') && ($s['id'] === getCurrentUser()['id'])) ? 'selected' : ''; ?>><?php echo clean($s['name']); ?></option>
                             <?php endforeach; ?>
                         </select>
                     </div>

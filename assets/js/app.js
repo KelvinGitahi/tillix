@@ -106,6 +106,7 @@ const App = {
             case 'clients': if (typeof Clients !== 'undefined') Clients.init(); break;
             case 'staff': if (typeof Staff !== 'undefined') Staff.init(); break;
             case 'services': if (typeof Services !== 'undefined') Services.init(); break;
+            case 'products': if (typeof Products !== 'undefined') Products.init(); break;
             case 'suppliers': if (typeof Suppliers !== 'undefined') Suppliers.init(); break;
             case 'appointments': if (typeof Appointments !== 'undefined') Appointments.init(); break;
             case 'expenses': if (typeof Expenses !== 'undefined') Expenses.init(); break;

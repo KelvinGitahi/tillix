@@ -6,6 +6,8 @@
 require_once __DIR__ . '/../includes/helpers.php';
 require_once __DIR__ . '/../database/connection.php';
 requireAuth();
+// Restrict all global reporting and analytics strictly to admin/cashier user roles.
+requireAdmin();
 
 $db = getDB();
 $action = $_GET['action'] ?? (getJsonInput()['action'] ?? '');

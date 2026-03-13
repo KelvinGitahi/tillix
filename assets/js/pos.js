@@ -174,7 +174,7 @@ const POS = {
                     <div class="order-item-info">
                         <div class="order-item-name">${item.name}</div>
                         <div class="order-item-meta">
-                            <select class="stylist-select" onchange="POS.setStylist(${idx}, this.value)">
+                            <select class="stylist-select" onchange="POS.setStylist(${idx}, this.value)" ${window.APP.user.role === 'stylist' ? 'disabled' : ''}>
                                 <option value="">Assign stylist</option>
                                 ${stylistOptions}
                             </select>
@@ -245,7 +245,7 @@ const POS = {
                 name: item.name,
                 unit_price: item.price,
                 qty: 1,
-                stylist_id: null,
+                stylist_id: window.APP.user.role === 'stylist' ? window.APP.user.id : null,
                 notes: ''
             });
         }
