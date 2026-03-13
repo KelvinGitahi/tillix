@@ -52,7 +52,9 @@ const Reports = {
                     <div class="col-md-8">
                         <div class="vt-card">
                             <div class="vt-card-header"><h6 class="vt-card-title">Revenue (Last 7 Days)</h6></div>
-                            <canvas id="trendChart" height="200"></canvas>
+                            <div style="position: relative; height: 220px;">
+                                <canvas id="trendChart"></canvas>
+                            </div>
                         </div>
                     </div>
                     <div class="col-md-4">

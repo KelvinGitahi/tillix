@@ -25,6 +25,27 @@ const Orders = {
             if (e.key === 'Enter') { this.page = 0; this.load(); }
         });
 
+        // Checkout handlers
+        document.querySelectorAll('#paymentMethods .payment-method-btn').forEach(btn => {
+            btn.addEventListener('click', (e) => {
+                document.querySelectorAll('#paymentMethods .payment-method-btn').forEach(b => b.classList.remove('selected'));
+                e.currentTarget.classList.add('selected');
+            });
+        });
+
+        document.getElementById('splitPayment')?.addEventListener('change', (e) => {
+            const inputs = document.getElementById('splitPaymentInputs');
+            if (e.target.checked) inputs.classList.remove('d-none');
+            else inputs.classList.add('d-none');
+        });
+
+        const splitInputs = ['splitMpesa', 'splitCash', 'splitCard'];
+        splitInputs.forEach(id => {
+            document.getElementById(id)?.addEventListener('input', () => this.updateSplitRemaining());
+        });
+
+        document.getElementById('btnCompleteSale')?.addEventListener('click', () => this.completeSale());
+
         this.load();
     },
 
@@ -155,7 +176,8 @@ const Orders = {
                 `;
             } else if (o.status === 'parked') {
                 footer.innerHTML = `
-                    <button class="btn btn-sm btn-gold" onclick="Orders.resumeParkedFromOrders(${o.id})"><i class="bi bi-play-fill me-1"></i>Resume in POS</button>
+                    <button class="btn btn-sm btn-gold" onclick="Orders.openCheckout(${o.id}, ${o.total})"><i class="bi bi-wallet2 me-1"></i>Checkout</button>
+                    <button class="btn btn-sm btn-outline-gold" onclick="Orders.resumeParkedFromOrders(${o.id})"><i class="bi bi-play-fill me-1"></i>Resume in POS</button>
                     <button class="btn btn-sm btn-dark-surface text-danger" onclick="Orders.deleteParked(${o.id})"><i class="bi bi-trash3 me-1"></i>Delete</button>
                 `;
             }
@@ -211,5 +233,87 @@ const Orders = {
 
     printReceipt(id) {
         window.open(`/?page=receipt&id=${id}`, '_blank');
+    },
+
+    // ===== Checkout Native logic =====
+    openCheckout(orderId, total) {
+        bootstrap.Modal.getInstance(document.getElementById('orderDetailModal'))?.hide();
+
+        document.getElementById('checkoutOrderId').value = orderId;
+        document.getElementById('checkoutTotal').textContent = App.money(total);
+        document.getElementById('checkoutTotal').dataset.rawTotal = total;
+
+        document.getElementById('splitPayment').checked = false;
+        document.getElementById('splitPaymentInputs').classList.add('d-none');
+        document.getElementById('splitMpesa').value = '';
+        document.getElementById('splitCash').value = '';
+        document.getElementById('splitCard').value = '';
+
+        document.querySelectorAll('#paymentMethods .payment-method-btn').forEach(b => b.classList.remove('selected'));
+        document.querySelector('#paymentMethods [data-method="mpesa"]')?.classList.add('selected');
+
+        new bootstrap.Modal(document.getElementById('checkoutModal')).show();
+    },
+
+    updateSplitRemaining() {
+        const total = parseFloat(document.getElementById('checkoutTotal').dataset.rawTotal) || 0;
+        const m = parseFloat(document.getElementById('splitMpesa').value) || 0;
+        const c = parseFloat(document.getElementById('splitCash').value) || 0;
+        const cd = parseFloat(document.getElementById('splitCard').value) || 0;
+        const rem = total - (m + c + cd);
+
+        const el = document.getElementById('splitRemaining');
+        el.textContent = App.money(Math.abs(rem));
+        el.style.color = rem === 0 ? 'var(--vt-success)' : (rem < 0 ? 'var(--vt-danger)' : 'var(--vt-text-muted)');
+    },
+
+    getSelectedPaymentMethod() {
+        return document.querySelector('#paymentMethods .payment-method-btn.selected')?.dataset.method || 'cash';
+    },
+
+    async completeSale() {
+        const orderId = document.getElementById('checkoutOrderId').value;
+        const total = parseFloat(document.getElementById('checkoutTotal').dataset.rawTotal) || 0;
+        const isSplit = document.getElementById('splitPayment')?.checked;
+
+        let payments = [];
+
+        if (isSplit) {
+            const mpesa = parseFloat(document.getElementById('splitMpesa')?.value) || 0;
+            const cash = parseFloat(document.getElementById('splitCash')?.value) || 0;
+            const card = parseFloat(document.getElementById('splitCard')?.value) || 0;
+            const sum = mpesa + cash + card;
+
+            if (Math.abs(sum - total) > 1) {
+                App.toast('Split amounts must equal the total (' + App.money(total) + ')', 'error');
+                return;
+            }
+
+            if (mpesa > 0) payments.push({ method: 'mpesa', amount: mpesa });
+            if (cash > 0)  payments.push({ method: 'cash', amount: cash });
+            if (card > 0)  payments.push({ method: 'card', amount: card });
+        } else {
+            payments = [{ method: this.getSelectedPaymentMethod(), amount: total }];
+        }
+
+        const btn = document.getElementById('btnCompleteSale');
+        btn.disabled = true;
+        btn.innerHTML = '<span class="spinner-border spinner-border-sm me-2"></span>Processing...';
+
+        try {
+            const resp = await App.api('orders', { action: 'complete', id: orderId, payments: payments }, 'POST');
+            if (resp.success) {
+                bootstrap.Modal.getInstance(document.getElementById('checkoutModal'))?.hide();
+                App.toast('Order checkout successful!', 'success');
+                this.load();
+            } else {
+                App.toast(resp.error || 'Failed to finish checkout', 'error');
+            }
+        } catch (e) {
+            App.toast('Connection error', 'error');
+        } finally {
+            btn.disabled = false;
+            btn.innerHTML = '<i class="bi bi-check-circle me-2"></i>Complete Sale';
+        }
     }
 };

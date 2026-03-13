@@ -113,6 +113,15 @@ const App = {
             case 'reports': if (typeof Reports !== 'undefined') Reports.init(); break;
             case 'settings': if (typeof Settings !== 'undefined') Settings.init(); break;
         }
+
+        // Initialize Select2 if jQuery and select2 are available
+        if (typeof jQuery !== 'undefined' && typeof jQuery().select2 !== 'undefined') {
+            jQuery('select.form-select').not('.no-select2').select2({
+                theme: 'bootstrap-5',
+                width: '100%',
+                dropdownParent: jQuery('#pageContent') // Fix z-index issues in modals/fragments
+            });
+        }
     },
 
     /**

@@ -38,7 +38,7 @@ const Products = {
     },
 
     async loadTab() {
-        const content = document.getElementById('svcContent');
+        const content = document.getElementById('prodContent');
         if (this.tab === 'products') {
             try {
                 const [respProd, respSup] = await Promise.all([
