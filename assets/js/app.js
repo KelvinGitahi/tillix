@@ -281,8 +281,12 @@ const App = {
         const json = await resp.json();
 
         if (resp.status === 401) {
-            this.showLogin();
-            throw new Error('Session expired');
+            if (method !== 'GET') {
+                return { success: false, error: 'Session expired. Please log in again.' };
+            } else {
+                this.showLogin();
+                throw new Error('Session expired');
+            }
         }
 
         return json;
