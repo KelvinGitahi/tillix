@@ -155,6 +155,8 @@ const POS = {
             if (btnCheckout) btnCheckout.disabled = true;
             if (btnPark) btnPark.disabled = true;
             this.updateTotals();
+            // Mobile: reset the floating order-count badge and hide the button
+            if (typeof MobileUI !== 'undefined') MobileUI.updateOrderCount(0);
             return;
         }
 
@@ -194,6 +196,8 @@ const POS = {
                 </div>`;
         }).join('');
 
+        // Mobile: keep the floating "View Order" badge in sync with item count
+        if (typeof MobileUI !== 'undefined') MobileUI.updateOrderCount(this.items.length);
         this.updateTotals();
     },
 

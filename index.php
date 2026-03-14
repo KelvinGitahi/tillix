@@ -40,17 +40,6 @@ if ($page === 'receipt') {
     exit;
 }
 
-// Receipt page — always a standalone full HTML page (new tab)
-if ($page === 'receipt') {
-    $receiptFile = __DIR__ . '/pages/receipt.php';
-    if (file_exists($receiptFile)) {
-        require $receiptFile;
-    } else {
-        echo '<p>Receipt page not found</p>';
-    }
-    exit;
-}
-
 // Page fragment requests (AJAX) — return HTML fragment
 if (
     !empty($_SERVER['HTTP_X_REQUESTED_WITH']) &&
@@ -107,6 +96,8 @@ $currentUser = getCurrentUser();
 
     <!-- App Styles -->
     <link href="/assets/css/app.css" rel="stylesheet">
+    <!-- Mobile / Responsive Styles -->
+    <link href="/assets/css/mobile.css" rel="stylesheet">
 </head>
 
 <body>
@@ -248,6 +239,8 @@ $currentUser = getCurrentUser();
 
     <!-- App JS -->
     <script src="/assets/js/app.js"></script>
+    <!-- Mobile UI controller (bottom nav, drawer, POS panel) — must come after app.js -->
+    <script src="/assets/js/mobile.js"></script>
     <script src="/assets/js/pos.js"></script>
     <script src="/assets/js/orders.js"></script>
     <script src="/assets/js/clients.js"></script>

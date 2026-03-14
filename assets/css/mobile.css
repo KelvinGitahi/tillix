@@ -1,0 +1,516 @@
+/*
+ * Viva Trends Salon POS — Mobile & Responsive Styles
+ * Optimised for tablets (768px) and phones (< 576px)
+ *
+ * Strategy:
+ *  ≥ 992px  → desktop: sidebar visible, POS split-layout (no changes)
+ *  768–991px→ tablet:  sidebar hidden, bottom nav bar, POS remains split
+ *  < 768px  → phone:  sidebar hidden, bottom nav bar, POS becomes stacked
+ *                      (catalog full-screen → tap "View Order" to see order panel)
+ */
+
+/* ============================================================
+   SHARED MOBILE UTILITIES (< 992px)
+   ============================================================ */
+@media (max-width: 991.98px) {
+
+  /* Allow the body to scroll normally on mobile */
+  html, body {
+    overflow: auto;
+    height: auto;
+    min-height: 100vh;
+  }
+
+  /* App shell stacks vertically instead of a flex row */
+  #app {
+    flex-direction: column;
+    height: auto !important;
+    min-height: 100vh;
+    padding-bottom: 64px; /* reserve space for bottom nav */
+  }
+
+  /* ── Sidebar: hidden off-screen, slide in as drawer ── */
+  .sidebar {
+    position: fixed;
+    top: 0;
+    left: 0;
+    height: 100%;
+    width: 260px !important;
+    min-width: 260px !important;
+    z-index: 1050;
+    transform: translateX(-100%);
+    transition: transform 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+    box-shadow: 4px 0 24px rgba(0,0,0,0.5);
+  }
+
+  .sidebar.drawer-open {
+    transform: translateX(0);
+  }
+
+  /* Backdrop behind the drawer */
+  .sidebar-backdrop {
+    display: none;
+    position: fixed;
+    inset: 0;
+    background: rgba(0,0,0,0.6);
+    z-index: 1049;
+  }
+
+  .sidebar-backdrop.active {
+    display: block;
+  }
+
+  /* Main content takes full width */
+  .main-content {
+    flex: 1 1 auto;
+    width: 100%;
+    overflow: visible;
+    height: auto;
+  }
+
+  #pageContent {
+    height: auto;
+    overflow: visible;
+  }
+
+  /* ── Bottom Navigation Bar ── */
+  .bottom-nav {
+    display: flex !important; /* overrides d-none from desktop */
+    position: fixed;
+    bottom: 0;
+    left: 0;
+    right: 0;
+    height: 64px;
+    background: var(--vt-charcoal);
+    border-top: 1px solid var(--vt-border);
+    z-index: 1030;
+    align-items: stretch;
+  }
+
+  .bottom-nav-item {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 3px;
+    border: none;
+    background: transparent;
+    color: var(--vt-text-muted);
+    font-size: 10px;
+    font-weight: 500;
+    font-family: var(--font-body);
+    cursor: pointer;
+    transition: color var(--transition-fast), background var(--transition-fast);
+    padding: 0 4px;
+    position: relative;
+  }
+
+  .bottom-nav-item i {
+    font-size: 20px;
+    line-height: 1;
+  }
+
+  .bottom-nav-item.active {
+    color: var(--vt-gold);
+  }
+
+  .bottom-nav-item.active::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: 50%;
+    transform: translateX(-50%);
+    width: 32px;
+    height: 2px;
+    background: var(--vt-gold);
+    border-radius: 0 0 2px 2px;
+  }
+
+  .bottom-nav-item:active {
+    background: var(--vt-surface);
+  }
+
+  .bottom-nav-more {
+    /* "More" hamburger button — opens the sidebar drawer */
+  }
+
+  /* ── Page headers / bodies ── */
+  .page-header {
+    padding: 14px 16px;
+  }
+
+  .page-title {
+    font-size: 18px;
+  }
+
+  .page-body {
+    padding: 14px 16px;
+  }
+
+  /* ── Modals: full-screen on mobile ── */
+  .modal-dialog:not(.modal-sm) {
+    margin: 0;
+    max-width: 100%;
+    height: 100%;
+    align-items: flex-end;
+  }
+
+  .modal-content {
+    border-bottom-left-radius: 0 !important;
+    border-bottom-right-radius: 0 !important;
+    border-top-left-radius: var(--radius-xl) !important;
+    border-top-right-radius: var(--radius-xl) !important;
+    max-height: 92vh;
+    overflow-y: auto;
+  }
+
+  /* Checkout modal total: slightly smaller */
+  .checkout-total {
+    font-size: 28px;
+    margin: 8px 0 16px;
+  }
+
+  /* Payment method buttons: slightly taller touch targets */
+  .payment-method-btn {
+    padding: 16px 10px;
+  }
+
+  /* Filter bar: allow scrolling */
+  .filter-bar {
+    overflow-x: auto;
+    flex-wrap: nowrap;
+    padding-bottom: 4px;
+  }
+
+  .filter-bar .form-control,
+  .filter-bar .form-select {
+    max-width: 160px;
+    flex-shrink: 0;
+  }
+
+  /* Stat cards: 2-column grid */
+  .stats-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+  }
+
+  .stat-card .stat-value {
+    font-size: 22px;
+  }
+
+  /* Tables: horizontal scroll */
+  .table-responsive-mobile {
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  /* Calendar: horizontal scroll (don't squash 7-column grid) */
+  .calendar-week {
+    min-width: 700px;
+  }
+
+  .calendar-scroll-wrapper {
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+  }
+
+}
+
+/* ============================================================
+   PHONE-SPECIFIC (< 768px) — POS STACKED MODE
+   ============================================================ */
+@media (max-width: 767.98px) {
+
+  /* ── POS: stack vertically ── */
+  .pos-layout {
+    flex-direction: column;
+    height: auto;
+    overflow: visible;
+  }
+
+  /* Catalog: full width, natural height */
+  .pos-catalog {
+    width: 100%;
+    height: auto;
+    overflow: visible;
+    display: flex;
+    flex-direction: column;
+  }
+
+  /* Catalog grid: larger touch targets */
+  .catalog-grid {
+    height: auto;
+    overflow: visible;
+    grid-template-columns: repeat(auto-fill, minmax(120px, 1fr));
+    padding: 12px;
+    gap: 10px;
+  }
+
+  .service-card {
+    padding: 14px 10px;
+  }
+
+  .service-card .card-icon {
+    font-size: 22px;
+  }
+
+  .service-card .card-name {
+    font-size: 12px;
+  }
+
+  .service-card .card-price {
+    font-size: 14px;
+  }
+
+  /* Category tabs: touch-friendly height */
+  .category-tab {
+    padding: 8px 14px;
+    font-size: 13px;
+  }
+
+  /* Order panel: hidden by default on phone, shown as slide-up sheet */
+  .pos-order-panel {
+    position: fixed;
+    bottom: 64px; /* above bottom nav */
+    left: 0;
+    right: 0;
+    width: 100% !important;
+    min-width: 0 !important;
+    max-height: 88vh;
+    z-index: 1040;
+    border-right: none;
+    border-top: 1px solid var(--vt-border);
+    border-radius: var(--radius-xl) var(--radius-xl) 0 0;
+    box-shadow: 0 -8px 32px rgba(0,0,0,0.5);
+    transform: translateY(100%);
+    transition: transform 0.35s cubic-bezier(0.4, 0, 0.2, 1);
+    overflow-y: auto;
+  }
+
+  .pos-order-panel.panel-open {
+    transform: translateY(0);
+  }
+
+  /* Drag handle on the order panel */
+  .order-panel-handle {
+    display: flex;
+    justify-content: center;
+    padding: 10px 0 4px;
+    cursor: pointer;
+  }
+
+  .order-panel-handle::before {
+    content: '';
+    width: 36px;
+    height: 4px;
+    background: var(--vt-border-light);
+    border-radius: 2px;
+  }
+
+  /* Floating "View Order" button (badge shows item count) */
+  .btn-view-order {
+    display: flex !important;
+    position: fixed;
+    bottom: 76px; /* just above bottom nav */
+    right: 16px;
+    z-index: 1035;
+    background: var(--vt-gold-gradient);
+    color: var(--vt-black);
+    border: none;
+    border-radius: var(--radius-pill);
+    padding: 12px 20px;
+    font-size: 14px;
+    font-weight: 700;
+    font-family: var(--font-heading);
+    box-shadow: 0 4px 20px rgba(212, 168, 67, 0.45);
+    align-items: center;
+    gap: 8px;
+    cursor: pointer;
+    transition: transform var(--transition-fast), box-shadow var(--transition-fast);
+  }
+
+  .btn-view-order:active {
+    transform: scale(0.97);
+  }
+
+  .btn-view-order .order-badge {
+    background: var(--vt-black);
+    color: var(--vt-gold);
+    border-radius: var(--radius-pill);
+    font-size: 12px;
+    font-weight: 700;
+    padding: 2px 8px;
+    min-width: 22px;
+    text-align: center;
+  }
+
+  /* When order panel is open, show a backdrop */
+  .order-panel-backdrop {
+    display: none;
+    position: fixed;
+    inset: 0;
+    background: rgba(0,0,0,0.55);
+    z-index: 1039;
+  }
+
+  .order-panel-backdrop.active {
+    display: block;
+  }
+
+  /* ── Forms ── */
+  .form-control, .form-select {
+    font-size: 16px; /* prevents iOS zoom on input focus */
+    min-height: 44px;
+  }
+
+  .form-control-sm, .form-select-sm {
+    font-size: 15px;
+    min-height: 38px;
+  }
+
+  /* ── Qty control: bigger tap targets ── */
+  .qty-control button {
+    width: 36px;
+    height: 36px;
+    font-size: 15px;
+  }
+
+  .qty-control .qty-value {
+    min-width: 28px;
+    font-size: 14px;
+  }
+
+  .btn-remove-item {
+    width: 36px;
+    height: 36px;
+    font-size: 16px;
+  }
+
+  /* ── Order items: more breathing room ── */
+  .order-item {
+    padding: 12px 14px;
+  }
+
+  /* ── Grand total: larger ── */
+  .total-row.grand-total {
+    font-size: 22px;
+  }
+
+  /* ── Order actions: full-width stacked ── */
+  .order-actions {
+    flex-direction: row; /* keep side by side */
+    padding: 12px 14px;
+    gap: 10px;
+  }
+
+  .order-actions .btn {
+    padding: 14px;
+    font-size: 16px;
+  }
+
+  /* ── Login screen: full height ── */
+  .login-screen {
+    height: 100svh;
+    padding: 24px 20px;
+  }
+
+  /* ── Page body: full height POS pages need scroll ── */
+  .page-scroll {
+    height: auto;
+    overflow: visible;
+  }
+
+  .page-scroll .page-body {
+    overflow: visible;
+  }
+
+  /* ── Stat grid: single column on small phones ── */
+  @media (max-width: 400px) {
+    .stats-grid {
+      grid-template-columns: 1fr;
+    }
+  }
+
+  /* ── Receipt: full width ── */
+  .receipt-wrapper {
+    padding: 12px;
+  }
+
+}
+
+/* ============================================================
+   TABLET (768px – 991px) — sidebar drawer, POS split preserved
+   ============================================================ */
+@media (min-width: 768px) and (max-width: 991.98px) {
+
+  /* POS split layout: slightly narrower order panel */
+  .pos-order-panel {
+    width: 300px;
+    min-width: 300px;
+  }
+
+  /* Catalog grid: medium card sizes */
+  .catalog-grid {
+    grid-template-columns: repeat(auto-fill, minmax(130px, 1fr));
+  }
+
+  /* The floating "View Order" button is NOT needed on tablet */
+  .btn-view-order {
+    display: none !important;
+  }
+
+  /* Restore order panel to normal flow on tablet */
+  .pos-order-panel {
+    position: static;
+    transform: none;
+    max-height: none;
+    border-radius: 0;
+    box-shadow: none;
+    border-right: 1px solid var(--vt-border);
+    border-top: none;
+  }
+
+  /* POS layout still horizontal on tablet */
+  .pos-layout {
+    flex-direction: row;
+    height: calc(100vh - 64px); /* minus bottom nav */
+    overflow: hidden;
+  }
+
+  .pos-catalog {
+    overflow: hidden;
+  }
+
+  .catalog-grid {
+    overflow-y: auto;
+  }
+}
+
+/* ============================================================
+   DESKTOP (≥ 992px) — hide mobile-only elements
+   ============================================================ */
+@media (min-width: 992px) {
+
+  .bottom-nav {
+    display: none !important;
+  }
+
+  .btn-view-order {
+    display: none !important;
+  }
+
+  .order-panel-backdrop {
+    display: none !important;
+  }
+
+  .sidebar-backdrop {
+    display: none !important;
+  }
+
+  /* POS layout full height as before */
+  .pos-layout {
+    height: 100%;
+  }
+}
