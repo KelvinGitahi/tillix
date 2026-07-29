@@ -26,7 +26,7 @@ switch ($action) {
 
         // Products
         $products = $db->query("
-            SELECT p.id, p.name, p.sell_price as price, p.category_id, c.name as category_name, 'product' as type
+            SELECT p.id, p.name, p.sell_price as price, p.sku, p.stock_qty, p.category_id, c.name as category_name, 'product' as type
             FROM products p
             LEFT JOIN categories c ON p.category_id = c.id
             WHERE p.is_active = 1
@@ -155,6 +155,7 @@ switch ($action) {
         requireAdmin();
 
         $name = trim($input['name'] ?? '');
+        $sku = trim($input['sku'] ?? '');
         $costPrice = floatval($input['cost_price'] ?? 0);
         $sellPrice = floatval($input['sell_price'] ?? 0);
         $stockQty = intval($input['stock_qty'] ?? 0);
@@ -165,8 +166,8 @@ switch ($action) {
         if (!$name || !$sellPrice)
             jsonError('Name and selling price required');
 
-        $stmt = $db->prepare("INSERT INTO products (name, cost_price, sell_price, stock_qty, category_id, supplier_id, reorder_level) VALUES (?, ?, ?, ?, ?, ?, ?)");
-        $stmt->execute([$name, $costPrice, $sellPrice, $stockQty, $catId ?: null, $supplierId ?: null, $threshold]);
+        $stmt = $db->prepare("INSERT INTO products (name, sku, cost_price, sell_price, stock_qty, category_id, supplier_id, reorder_level) VALUES (?, ?, ?, ?, ?, ?, ?, ?)");
+        $stmt->execute([$name, $sku ?: null, $costPrice, $sellPrice, $stockQty, $catId ?: null, $supplierId ?: null, $threshold]);
         jsonSuccess(['id' => $db->lastInsertId()], 'Product created');
         break;
 
@@ -177,6 +178,7 @@ switch ($action) {
 
         $id = intval($input['id'] ?? 0);
         $name = trim($input['name'] ?? '');
+        $sku = trim($input['sku'] ?? '');
         $costPrice = floatval($input['cost_price'] ?? 0);
         $sellPrice = floatval($input['sell_price'] ?? 0);
         $stockQty = intval($input['stock_qty'] ?? 0);
@@ -187,8 +189,8 @@ switch ($action) {
         if (!$id || !$name)
             jsonError('ID and name required');
 
-        $stmt = $db->prepare("UPDATE products SET name = ?, cost_price = ?, sell_price = ?, stock_qty = ?, is_active = ?, reorder_level = ?, supplier_id = ? WHERE id = ?");
-        $stmt->execute([$name, $costPrice, $sellPrice, $stockQty, $isActive, $threshold, $supplierId ?: null, $id]);
+        $stmt = $db->prepare("UPDATE products SET name = ?, sku = ?, cost_price = ?, sell_price = ?, stock_qty = ?, is_active = ?, reorder_level = ?, supplier_id = ? WHERE id = ?");
+        $stmt->execute([$name, $sku ?: null, $costPrice, $sellPrice, $stockQty, $isActive, $threshold, $supplierId ?: null, $id]);
         jsonSuccess([], 'Product updated');
         break;
 

@@ -68,17 +68,30 @@ const POS = {
 
     // ===== Rendering =====
 
-    // Returns the display icon for a catalog item based on category name
+    // Returns the display icon for a catalog item based on category or type
     itemIcon(item) {
-        if (item.type === 'product') return '📦';
-        return '🏷️';
+        if (item.type === 'service') return '🛠️';
+        const name = (item.name || '').toLowerCase();
+        if (name.includes('iphone') || name.includes('galaxy') || name.includes('redmi')) return '📱';
+        if (name.includes('airpods') || name.includes('headphone') || name.includes('speaker') || name.includes('jbl')) return '🎧';
+        if (name.includes('macbook') || name.includes('thinkpad') || name.includes('laptop')) return '💻';
+        if (name.includes('power bank') || name.includes('charger') || name.includes('cable')) return '🔌';
+        if (name.includes('ssd') || name.includes('microsd') || name.includes('card')) return '💾';
+        return '📦';
     },
 
     // Renders a single service/product card HTML string
     renderCard(item) {
-        return `<div class="service-card" data-id="${item.id}" data-type="${item.type}" onclick="POS.addItem(${item.id})">
+        const stockBadge = item.type === 'product' && item.stock_qty !== undefined 
+            ? `<span class="badge ${item.stock_qty <= 5 ? 'bg-danger' : 'bg-secondary'} style="font-size:10px; position:absolute; top:8px; right:8px;">${item.stock_qty} in stock</span>`
+            : '';
+        const skuTag = item.sku ? `<div style="font-size:10px; color:var(--tx-text-dim); margin-top:2px;">SKU: ${item.sku}</div>` : '';
+
+        return `<div class="service-card" style="position:relative;" data-id="${item.id}" data-type="${item.type}" onclick="POS.addItem(${item.id})">
+            ${stockBadge}
             <span class="card-icon">${this.itemIcon(item)}</span>
             <div class="card-name">${item.name}</div>
+            ${skuTag}
             <div class="card-price">${App.money(item.price)}</div>
         </div>`;
     },
