@@ -1,82 +1,103 @@
-# Viva Trends POS — VPS Synchronization Setup Guide
+# Tillix POS — VPS Synchronization Setup Guide
 
-This guide walks you through setting up your VPS to act as the centralized server for the POS synchronization feature. The POS background sync pushes data directly to your VPS endpoint (`/api/receive.php`).
+This guide walks through deploying the VPS sync receiver so your local Tillix POS
+can push data to a remote server in the background.
 
-## 1. Prerequisites
-Your VPS must be running:
-- **Nginx** (Web Server)
-- **PHP 8.x** (with `php-sqlite3` and `php-curl` extensions installed)
-- An active Subdomain pointing to your VPS IP (e.g., `sync.vivatrends.com`)
-- **SSL Certificate** (Strongly recommended for securing JSON payloads. You can use Let's Encrypt / Certbot).
+## Prerequisites
 
-## 2. Deploy the Application Code to the VPS
-The POS runs standalone. Deploy the exact same codebase to your VPS. 
+- A Linux VPS with PHP 8.x + MySQL/MariaDB + Nginx
+- An active subdomain pointing to your VPS IP (e.g., `sync.yourdomain.com`)
+- SSH access to the server
 
-1. Create a root directory for the app:
+---
+
+## Step 1: Upload the receiver
+
+1. SSH into your VPS and create the app directory:
    ```bash
-   sudo mkdir -p /var/www/viva-pos
+   sudo mkdir -p /var/www/tillix-vps
    ```
-2. Upload the `[pos]` folder contents to `/var/www/viva-pos`.
-3. Give Nginx permission to read and write to the directory (critical for SQLite):
+2. Upload `api/vps_receive.php` and `database/schema_mysql_vps.sql` to `/var/www/tillix-vps/api/`.
+
+3. Set correct permissions:
    ```bash
-   sudo chown -R www-data:www-data /var/www/viva-pos
-   sudo chmod -R 775 /var/www/viva-pos/database
+   sudo chown -R www-data:www-data /var/www/tillix-vps
+   sudo chmod -R 775 /var/www/tillix-vps
    ```
 
-*Note on Database: By default, the application uses SQLite. If you prefer MySQL through phpMyAdmin (PMA), you must edit [database/connection.php](file:///F:/CustomBuilds/%5Bpos%5D/database/connection.php) to use a MySQL DSN instead of the flat SQLite file.*
+---
 
-## 3. Configure Nginx Server Block
-Create an Nginx configuration file for your subdomain.
+## Step 2: Import the MySQL schema
 
 ```bash
-sudo nano /etc/nginx/sites-available/viva-pos
+mysql -u YOUR_DB_USER -p YOUR_DB_NAME < /var/www/tillix-vps/api/../database/schema_mysql_vps.sql
 ```
 
-Add the following configuration:
+---
+
+## Step 3: Configure Nginx
+
+```bash
+sudo nano /etc/nginx/sites-available/tillix-vps
+```
+
+Paste this config (adjust domain and paths as needed):
+
 ```nginx
 server {
     listen 80;
-    server_name sync.vivatrends.com;
+    server_name sync.yourdomain.com;
 
-    root /var/www/viva-pos;
+    root /var/www/tillix-vps;
     index index.php;
 
-    # Important: Route all traffic properly
     location / {
         try_files $uri $uri/ =404;
     }
 
-    # Pass PHP scripts to FastCGI server
     location ~ \.php$ {
         include snippets/fastcgi-php.conf;
-        fastcgi_pass unix:/var/run/php/php8.1-fpm.sock; # Ensure this version matches your PHP
-    }
-
-    # Block access to the SQLite database file for security
-    location ~ \.sqlite$ {
-        deny all;
+        fastcgi_pass unix:/run/php/php8.1-fpm.sock;
     }
 }
 ```
 
-Enable the site and restart Nginx:
+Enable and reload:
 ```bash
-sudo ln -s /etc/nginx/sites-available/viva-pos /etc/nginx/sites-enabled/
-sudo nginx -t
-sudo systemctl restart nginx
+sudo ln -s /etc/nginx/sites-available/tillix-vps /etc/nginx/sites-enabled/
+sudo nginx -t && sudo systemctl reload nginx
 ```
 
-## 4. Initialization
-Visit your new subdomain (`http://sync.vivatrends.com`) in your browser at least once. 
-When [index.php](file:///f:/CustomBuilds/%5Bpos%5D/index.php) is accessed, the [migrate()](file:///F:/CustomBuilds/%5Bpos%5D/database/migrate.php#8-18) function automatically runs implicitly and generates the required database structure.
+---
 
-## 5. Connecting the Local POS to the VPS
-Now that the server is online, return to the local offline tablet/device where the primary POS is running.
+## Step 4: Configure the POS
 
-1. Navigate to the **Settings** tab.
-2. Scroll to the **Device & Synchronization** section.
-3. Check the **Enable Background Sync** parameter.
-4. Input your VPS endpoint: `https://sync.vivatrends.com` (use `http://` if SSL is not active yet).
-5. Specify an identical **API Key** sequence across both machines if relying on cryptographic `X-Sync-Sig` validation.
-6. Click **Save Settings**.
-7. Validate by clicking the **Sync Now** button. The dashboard badge should shift to "Sync ON" with a green marker.
+1. Open Tillix POS → **Settings** → **Remote Sync**
+2. Set **VPS URL** to `https://sync.yourdomain.com`
+3. Set **API Key** (must match `VPS_API_KEY` env var on the server)
+4. Set **Enable Sync** = Enabled
+5. Click **Save Settings**
+6. Click **Sync Now** to test the first sync
+
+---
+
+## Step 5: (Optional) SSL via Certbot
+
+```bash
+sudo certbot --nginx -d sync.yourdomain.com
+```
+
+Visit `https://sync.yourdomain.com` — you should see a 404 (the receiver only accepts POST).
+
+---
+
+## Background Sync via Windows Scheduled Task
+
+Run `setup_sync_task.bat` as Administrator once to register a Windows Scheduled Task
+that will call `sync_task.bat` every 15 minutes automatically, even when the POS app
+is closed.
+
+To uninstall:
+```
+schtasks /delete /tn "TillixSync" /f
+```

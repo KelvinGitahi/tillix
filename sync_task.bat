@@ -1,6 +1,6 @@
 @echo off
 ::
-:: Viva Trends POS — Background Sync Runner
+:: Tillix POS — Background Sync Runner
 :: Called by Windows Task Scheduler every N minutes.
 :: Runs the sync engine via PHP CLI and logs output.
 ::

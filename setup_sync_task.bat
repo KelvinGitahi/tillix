@@ -1,17 +1,17 @@
 @echo off
 ::
-:: Viva Trends POS — Windows Scheduled Task Setup
+:: Tillix POS — Windows Scheduled Task Setup
 ::
 :: Run this ONCE (as Administrator) to register the background sync task.
 :: After setup, Windows will automatically call sync_task.bat every 15 minutes
 :: while the machine is on, even if the POS app is closed.
 ::
-:: To uninstall the task: schtasks /delete /tn "VivaTrendsSync" /f
-:: To view task status:   schtasks /query /tn "VivaTrendsSync" /v
+:: To uninstall the task: schtasks /delete /tn "TillixSync" /f
+:: To view task status:   schtasks /query /tn "TillixSync" /v
 ::
 
 echo ============================================
-echo   Viva Trends POS — Sync Task Setup
+echo   Tillix POS — Sync Task Setup
 echo ============================================
 echo.
 
@@ -25,8 +25,8 @@ if %errorlevel% neq 0 (
 )
 
 set "APP_DIR=%~dp0"
-set "TASK_NAME=VivaTrendsSync"
-set "TASK_DESC=Viva Trends POS - Remote sync to VPS (runs every 15 minutes)"
+set "TASK_NAME=TillixSync"
+set "TASK_DESC=Tillix POS - Remote sync to VPS (runs every 15 minutes)"
 set "SYNC_BAT=%APP_DIR%sync_task.bat"
 
 :: Check PHP is available
