@@ -21,8 +21,8 @@ switch ($action) {
         $weekStart = date('Y-m-d', strtotime('monday this week'));
         $monthStart = date('Y-m-01');
 
-        $whereClause = $isAdmin ? "" : " AND id IN (SELECT order_id FROM order_items WHERE stylist_id = $myId)";
-        $whereClauseItem = $isAdmin ? "" : " AND oi.stylist_id = $myId";
+        $whereClause = $isAdmin ? "" : " AND id IN (SELECT order_id FROM order_items WHERE staff_id = ?)";
+        $whereClauseItem = $isAdmin ? "" : " AND oi.staff_id = ?";
 
         // Today's sales
         $todaySales = $db->prepare("SELECT COALESCE(SUM(total), 0) as revenue, COUNT(*) as count FROM orders WHERE DATE(created_at) = ? AND status = 'completed'" . $whereClause);
@@ -31,12 +31,14 @@ switch ($action) {
 
         // This week
         $weekSales = $db->prepare("SELECT COALESCE(SUM(total), 0) as revenue, COUNT(*) as count FROM orders WHERE DATE(created_at) >= ? AND status = 'completed'" . $whereClause);
-        $weekSales->execute([$weekStart]);
+        $paramsWeek = $isAdmin ? [$weekStart] : [$weekStart, $myId];
+        $weekSales->execute($paramsWeek);
         $weekData = $weekSales->fetch();
 
         // This month
         $monthSales = $db->prepare("SELECT COALESCE(SUM(total), 0) as revenue, COUNT(*) as count FROM orders WHERE DATE(created_at) >= ? AND status = 'completed'" . $whereClause);
-        $monthSales->execute([$monthStart]);
+        $paramsMonth = $isAdmin ? [$monthStart] : [$monthStart, $myId];
+        $monthSales->execute($paramsMonth);
         $monthData = $monthSales->fetch();
 
         // Month expenses (Admin only)
@@ -57,7 +59,8 @@ switch ($action) {
             ORDER BY count DESC
             LIMIT 5
         ");
-        $topServices->execute([$monthStart]);
+        $paramsTop = $isAdmin ? [$monthStart] : [$monthStart, $myId];
+        $topServices->execute($paramsTop);
 
         // Revenue trend (last 7 days)
         $trend = $db->prepare("
@@ -67,7 +70,8 @@ switch ($action) {
             GROUP BY DATE(created_at)
             ORDER BY date
         ");
-        $trend->execute();
+        $paramsTrend = $isAdmin ? [] : [$myId];
+        $trend->execute($paramsTrend);
 
         // Client count (Admin only context or global? Usually global for biz)
         $clientCount = $isAdmin ? $db->query("SELECT COUNT(*) FROM clients")->fetchColumn() : 0;
@@ -91,8 +95,8 @@ switch ($action) {
     case 'sales':
         $dateFrom = $_GET['date_from'] ?? date('Y-m-01');
         $dateTo = $_GET['date_to'] ?? date('Y-m-d');
-        $whereClause = $isAdmin ? "" : " AND o.id IN (SELECT order_id FROM order_items WHERE stylist_id = $myId)";
-        $whereClauseP = $isAdmin ? "" : " AND p.order_id IN (SELECT order_id FROM order_items WHERE stylist_id = $myId)";
+        $whereClause = $isAdmin ? "" : " AND o.id IN (SELECT order_id FROM order_items WHERE staff_id = ?)";
+        $whereClauseP = $isAdmin ? "" : " AND p.order_id IN (SELECT order_id FROM order_items WHERE staff_id = ?)";
 
         // By day
         $daily = $db->prepare("
@@ -104,7 +108,8 @@ switch ($action) {
             GROUP BY DATE(created_at)
             ORDER BY date
         ");
-        $daily->execute([$dateFrom, $dateTo]);
+        $paramsDaily = $isAdmin ? [$dateFrom, $dateTo] : [$dateFrom, $dateTo, $myId];
+        $daily->execute($paramsDaily);
 
         // By payment method
         $byMethod = $db->prepare("
@@ -114,7 +119,8 @@ switch ($action) {
             WHERE DATE(o.created_at) BETWEEN ? AND ? AND o.status = 'completed' $whereClauseP
             GROUP BY p.method
         ");
-        $byMethod->execute([$dateFrom, $dateTo]);
+        $paramsMethod = $isAdmin ? [$dateFrom, $dateTo] : [$dateFrom, $dateTo, $myId];
+        $byMethod->execute($paramsMethod);
 
         // Totals
         $totals = $db->prepare("
@@ -122,7 +128,8 @@ switch ($action) {
             FROM orders o
             WHERE DATE(created_at) BETWEEN ? AND ? AND status = 'completed' $whereClause
         ");
-        $totals->execute([$dateFrom, $dateTo]);
+        $paramsTotals = $isAdmin ? [$dateFrom, $dateTo] : [$dateFrom, $dateTo, $myId];
+        $totals->execute($paramsTotals);
 
         jsonSuccess([
             'daily' => $daily->fetchAll(),
@@ -131,8 +138,8 @@ switch ($action) {
         ]);
         break;
 
-    // ========= Stylist performance =========
-    case 'stylists':
+    // ========= Staff performance =========
+    case 'staff_performance':
         requireAdmin();
         $dateFrom = $_GET['date_from'] ?? date('Y-m-01');
         $dateTo = $_GET['date_to'] ?? date('Y-m-d');
@@ -144,21 +151,21 @@ switch ($action) {
                    COALESCE(SUM(oi.line_total), 0) as revenue
             FROM order_items oi
             JOIN orders o ON oi.order_id = o.id
-            JOIN users u ON oi.stylist_id = u.id
+            JOIN users u ON oi.staff_id = u.id
             WHERE DATE(o.created_at) BETWEEN ? AND ? AND o.status = 'completed'
             GROUP BY u.id, u.name
             ORDER BY revenue DESC
         ");
         $stmt->execute([$dateFrom, $dateTo]);
 
-        jsonSuccess(['stylists' => $stmt->fetchAll()]);
+        jsonSuccess(['staff' => $stmt->fetchAll()]);
         break;
 
-    // ========= Service popularity =========
-    case 'popular_services':
+    // ========= Item popularity =========
+    case 'popular_items':
         $dateFrom = $_GET['date_from'] ?? date('Y-m-01');
         $dateTo = $_GET['date_to'] ?? date('Y-m-d');
-        $whereClauseItem = $isAdmin ? "" : " AND oi.stylist_id = $myId";
+        $whereClauseItem = $isAdmin ? "" : " AND oi.staff_id = ?";
 
         $stmt = $db->prepare("
             SELECT oi.item_name as name, 
@@ -170,9 +177,10 @@ switch ($action) {
             GROUP BY oi.item_name
             ORDER BY count DESC
         ");
-        $stmt->execute([$dateFrom, $dateTo]);
+        $paramsItem = $isAdmin ? [$dateFrom, $dateTo] : [$dateFrom, $dateTo, $myId];
+        $stmt->execute($paramsItem);
 
-        jsonSuccess(['services' => $stmt->fetchAll()]);
+        jsonSuccess(['items' => $stmt->fetchAll()]);
         break;
 
     // ========= Client report =========

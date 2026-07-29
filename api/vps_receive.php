@@ -1,21 +1,21 @@
 <?php
 /**
- * Viva Trends POS — VPS Sync Receiver
+ * Tillix POS — VPS Sync Receiver
  *
  * ── INSTALLATION ────────────────────────────────────────────────────
- * 1. On your VPS, create:   /var/www/viva-vps/api/receive.php  (this file)
+ * 1. On your VPS, create:   /var/www/tillix-vps/api/receive.php  (this file)
  * 2. Run schema:            mysql -u USER -p DBNAME < schema_mysql_vps.sql
  * 3. Set environment vars   (or hard-code constants below for quick setup):
  *      VPS_DB_HOST, VPS_DB_NAME, VPS_DB_USER, VPS_DB_PASS, VPS_API_KEY
  * 4. In POS Settings → Sync:
- *      VPS URL  = https://yourdomain.com/viva-vps
+ *      VPS URL  = https://yourdomain.com/tillix-vps
  *      API Key  = same value as VPS_API_KEY
  * ────────────────────────────────────────────────────────────────────
  */
 
 define('DB_HOST', getenv('VPS_DB_HOST') ?: 'localhost');
-define('DB_NAME', getenv('VPS_DB_NAME') ?: 'vivatrends');
-define('DB_USER', getenv('VPS_DB_USER') ?: 'vivatrends');
+define('DB_NAME', getenv('VPS_DB_NAME') ?: 'tillix');
+define('DB_USER', getenv('VPS_DB_USER') ?: 'tillix');
 define('DB_PASS', getenv('VPS_DB_PASS') ?: 'CHANGE_THIS');
 define('API_KEY', getenv('VPS_API_KEY') ?: '');
 
@@ -82,7 +82,7 @@ exit;
 function upsertUser(PDO $p, array $r): void {
     $p->prepare("INSERT INTO users (id,name,phone,role,is_active,created_at,updated_at) VALUES(:id,:n,:ph,:ro,:ia,:ca,:ua)
         ON DUPLICATE KEY UPDATE name=VALUES(name),phone=VALUES(phone),role=VALUES(role),is_active=VALUES(is_active),updated_at=VALUES(updated_at)")
-      ->execute([':id'=>$r['id'],':n'=>$r['name'],':ph'=>$r['phone']??null,':ro'=>$r['role']??'stylist',':ia'=>intval($r['is_active']??1),':ca'=>$r['created_at']??null,':ua'=>$r['updated_at']??null]);
+      ->execute([':id'=>$r['id'],':n'=>$r['name'],':ph'=>$r['phone']??null,':ro'=>$r['role']??'staff',':ia'=>intval($r['is_active']??1),':ca'=>$r['created_at']??null,':ua'=>$r['updated_at']??null]);
 }
 
 function upsertClient(PDO $p, array $r): void {
@@ -92,15 +92,14 @@ function upsertClient(PDO $p, array $r): void {
 }
 
 function upsertOrder(PDO $p, array $r): void {
-    $p->prepare("INSERT INTO orders (id,order_number,client_id,user_id,subtotal,discount_type,discount_value,tax_amount,total,tip_amount,tip_stylist_id,status,void_reason,notes,created_at)
-        VALUES(:id,:on,:ci,:ui,:sub,:dt,:dv,:tax,:tot,:tip,:tsi,:st,:vr,:no,:ca)
-        ON DUPLICATE KEY UPDATE status=VALUES(status),void_reason=VALUES(void_reason)")
-      ->execute([':id'=>$r['id'],':on'=>$r['order_number'],':ci'=>$r['client_id']??null,':ui'=>$r['user_id'],':sub'=>$r['subtotal'],':dt'=>$r['discount_type']??null,':dv'=>$r['discount_value']??0,':tax'=>$r['tax_amount']??0,':tot'=>$r['total'],':tip'=>$r['tip_amount']??0,':tsi'=>$r['tip_stylist_id']??null,':st'=>$r['status'],':vr'=>$r['void_reason']??null,':no'=>$r['notes']??null,':ca'=>$r['created_at']]);
+    $p->prepare("INSERT INTO orders (id,order_number,client_id,user_id,subtotal,discount_type,discount_value,tax_amount,total,tip_amount,tip_staff_id,status,void_reason,notes,created_at)"
+      ." VALUES(:id,:on,:ci,:ui,:sub,:dt,:dv,:tax,:tot,:tip,:tsi,:st,:vr,:no,:ca) ON DUPLICATE KEY UPDATE total=VALUES(total),status=VALUES(status)")
+      ->execute([':id'=>$r['id'],':on'=>$r['order_number'],':ci'=>$r['client_id']??null,':ui'=>$r['user_id'],':sub'=>$r['subtotal'],':dt'=>$r['discount_type']??null,':dv'=>$r['discount_value']??0,':tax'=>$r['tax_amount']??0,':tot'=>$r['total'],':tip'=>$r['tip_amount']??0,':tsi'=>$r['tip_staff_id']??null,':st'=>$r['status'],':vr'=>$r['void_reason']??null,':no'=>$r['notes']??null,':ca'=>$r['created_at']]);
 }
 
 function upsertOrderItem(PDO $p, array $r): void {
-    $p->prepare("INSERT IGNORE INTO order_items (id,order_id,item_type,item_id,item_name,stylist_id,qty,unit_price,line_total,notes) VALUES(:id,:oid,:it,:iid,:in,:si,:qty,:up,:lt,:no)")
-      ->execute([':id'=>$r['id'],':oid'=>$r['order_id'],':it'=>$r['item_type'],':iid'=>$r['item_id'],':in'=>$r['item_name'],':si'=>$r['stylist_id']??null,':qty'=>$r['qty'],':up'=>$r['unit_price'],':lt'=>$r['line_total'],':no'=>$r['notes']??null]);
+    $p->prepare("INSERT IGNORE INTO order_items (id,order_id,item_type,item_id,item_name,staff_id,qty,unit_price,line_total,notes) VALUES(:id,:oid,:it,:iid,:in,:si,:qty,:up,:lt,:no)")
+      ->execute([':id'=>$r['id'],':oid'=>$r['order_id'],':it'=>$r['item_type'],':iid'=>$r['item_id'],':in'=>$r['item_name'],':si'=>$r['staff_id']??null,':qty'=>$r['qty'],':up'=>$r['unit_price'],':lt'=>$r['line_total'],':no'=>$r['notes']??null]);
 }
 
 function upsertPayment(PDO $p, array $r): void {

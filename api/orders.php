@@ -25,7 +25,7 @@ switch ($action) {
         $discountType = $input['discount_type'] ?? null;
         $discountValue = floatval($input['discount_value'] ?? 0);
         $tipAmount = floatval($input['tip_amount'] ?? 0);
-        $tipStylistId = $input['tip_stylist_id'] ?? null;
+        $tipStaffId = $input['tip_staff_id'] ?? null;
         $payments = $input['payments'] ?? [];
         $notes = $input['notes'] ?? '';
         $status = $input['status'] ?? 'completed';
@@ -58,7 +58,7 @@ switch ($action) {
             $user = getCurrentUser();
             
             // Insert order
-            $stmt = $db->prepare("INSERT INTO orders (order_number, client_id, user_id, subtotal, discount_type, discount_value, tax_amount, total, tip_amount, tip_stylist_id, status, notes) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)");
+            $stmt = $db->prepare("INSERT INTO orders (order_number, client_id, user_id, subtotal, discount_type, discount_value, tax_amount, total, tip_amount, tip_staff_id, status, notes) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)");
             $stmt->execute([
                 $orderNumber,
                 $clientId ?: null,
@@ -69,14 +69,14 @@ switch ($action) {
                 $taxAmount,
                 $total,
                 $tipAmount,
-                $tipStylistId ?: null,
+                $tipStaffId ?: null,
                 $status,
                 $notes
             ]);
             $orderId = $db->lastInsertId();
             
             // Insert items
-            $itemStmt = $db->prepare("INSERT INTO order_items (order_id, item_type, item_id, item_name, stylist_id, qty, unit_price, line_total, notes) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)");
+            $itemStmt = $db->prepare("INSERT INTO order_items (order_id, item_type, item_id, item_name, staff_id, qty, unit_price, line_total, notes) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)");
             foreach ($items as $item) {
                 $qty = intval($item['qty']);
                 $price = floatval($item['unit_price']);
@@ -85,7 +85,7 @@ switch ($action) {
                     $item['item_type'],
                     $item['item_id'],
                     $item['item_name'],
-                    $item['stylist_id'] ?? null,
+                    $item['staff_id'] ?? null,
                     $qty,
                     $price,
                     $qty * $price,
@@ -142,10 +142,10 @@ switch ($action) {
             $params[] = $status;
         }
         
-        // Restrict list matching for plain stylists
+        // Restrict list matching for plain staff
         if (!isAdmin() && getCurrentUser()['role'] !== 'cashier') {
             $myId = getCurrentUser()['id'];
-            $where[] = "(o.user_id = ? OR o.id IN (SELECT order_id FROM order_items WHERE stylist_id = ?))";
+            $where[] = "(o.user_id = ? OR o.id IN (SELECT order_id FROM order_items WHERE staff_id = ?))";
             $params[] = $myId;
             $params[] = $myId;
         }
@@ -199,7 +199,7 @@ switch ($action) {
         if (!$order) jsonError('Order not found', 404);
         
         // Items
-        $items = $db->prepare("SELECT oi.*, u.name as stylist_name FROM order_items oi LEFT JOIN users u ON oi.stylist_id = u.id WHERE oi.order_id = ?");
+        $items = $db->prepare("SELECT oi.*, u.name as staff_name FROM order_items oi LEFT JOIN users u ON oi.staff_id = u.id WHERE oi.order_id = ?");
         $items->execute([$id]);
         $order['items'] = $items->fetchAll();
         
@@ -245,7 +245,7 @@ switch ($action) {
             jsonError('Parked order not found');
         }
 
-        // Ownership check for stylists
+        // Ownership check for staff
         if (!isAdmin() && getCurrentUser()['role'] !== 'cashier' && $order['user_id'] != getCurrentUser()['id']) {
             jsonError('You can only delete your own parked orders');
         }
@@ -264,7 +264,7 @@ switch ($action) {
         $payments = $input['payments'] ?? [];
         if (!$id || empty($payments)) jsonError('Order ID and payments required');
         
-        // Ownership check for stylists
+        // Ownership check for staff
         $check = $db->prepare("SELECT user_id FROM orders WHERE id = ? AND status = 'parked'");
         $check->execute([$id]);
         $order = $check->fetch();

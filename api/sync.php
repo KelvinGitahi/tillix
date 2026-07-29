@@ -1,6 +1,6 @@
 <?php
 /**
- * Viva Trends POS — Remote Sync Engine (Phase 2)
+ * Tillix POS — Remote Sync Engine (Phase 2)
  *
  * Reads all records created/updated since the last successful sync and
  * pushes them to the configured VPS endpoint as a signed JSON payload.
@@ -88,7 +88,7 @@ function runSync(PDO $db): array {
     // ---- Collect changed rows ----
     $payload = [
         'source'      => 'local_pos',
-        'business'    => getSetting($db, 'business_name', 'Viva Trends'),
+        'business'    => getSetting($db, 'business_name', 'Tillix'),
         'sync_from'   => $lastSync,
         'synced_at'   => $syncStart,
         'orders'      => fetchChangedRows($db, 'orders', $lastSync),

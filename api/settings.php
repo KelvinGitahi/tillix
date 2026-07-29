@@ -39,7 +39,7 @@ switch ($action) {
     case 'backup':
         // Return a downloadable DB file path
         if (file_exists(DB_FILE)) {
-            $backupName = 'viva_pos_backup_' . date('Y-m-d_His') . '.db';
+            $backupName = 'tillix_backup_' . date('Y-m-d_His') . '.db';
             header('Content-Type: application/octet-stream');
             header('Content-Disposition: attachment; filename="' . $backupName . '"');
             header('Content-Length: ' . filesize(DB_FILE));

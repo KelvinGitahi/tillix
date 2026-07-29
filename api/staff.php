@@ -26,14 +26,14 @@ switch ($action) {
 
         $name = trim($input['name'] ?? '');
         $phone = trim($input['phone'] ?? '');
-        $role = $input['role'] ?? 'stylist';
+        $role = $input['role'] ?? 'staff';
         $pin = $input['pin'] ?? '';
 
         if (!$name)
             jsonError('Name is required');
         if (!isValidPin($pin))
             jsonError('PIN must be ' . PIN_MIN_LENGTH . '-' . PIN_MAX_LENGTH . ' digits');
-        if (!in_array($role, ['admin', 'cashier', 'stylist']))
+        if (!in_array($role, ['admin', 'cashier', 'staff']))
             jsonError('Invalid role');
 
         // Check for duplicate PIN
@@ -58,7 +58,7 @@ switch ($action) {
         $id = intval($input['id'] ?? 0);
         $name = trim($input['name'] ?? '');
         $phone = trim($input['phone'] ?? '');
-        $role = $input['role'] ?? 'stylist';
+        $role = $input['role'] ?? 'staff';
         $isActive = intval($input['is_active'] ?? 1);
         $newPin = $input['pin'] ?? '';
 
