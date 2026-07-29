@@ -1,5 +1,5 @@
 /*
- * Viva Trends Salon POS — Mobile & Responsive Styles
+ * Tillix — Retail POS — Mobile & Responsive Styles
  * Optimised for tablets (768px) and phones (< 576px)
  *
  * Strategy:
@@ -81,8 +81,8 @@
     left: 0;
     right: 0;
     height: 64px;
-    background: var(--vt-charcoal);
-    border-top: 1px solid var(--vt-border);
+    background: var(--tx-charcoal);
+    border-top: 1px solid var(--tx-border);
     z-index: 1030;
     align-items: stretch;
   }
@@ -96,7 +96,7 @@
     gap: 3px;
     border: none;
     background: transparent;
-    color: var(--vt-text-muted);
+    color: var(--tx-text-muted);
     font-size: 10px;
     font-weight: 500;
     font-family: var(--font-body);
@@ -112,7 +112,7 @@
   }
 
   .bottom-nav-item.active {
-    color: var(--vt-gold);
+    color: var(--tx-gold);
   }
 
   .bottom-nav-item.active::before {
@@ -123,12 +123,12 @@
     transform: translateX(-50%);
     width: 32px;
     height: 2px;
-    background: var(--vt-gold);
+    background: var(--tx-gold);
     border-radius: 0 0 2px 2px;
   }
 
   .bottom-nav-item:active {
-    background: var(--vt-surface);
+    background: var(--tx-surface);
   }
 
   .bottom-nav-more {
@@ -281,7 +281,7 @@
     max-height: 88vh;
     z-index: 1040;
     border-right: none;
-    border-top: 1px solid var(--vt-border);
+    border-top: 1px solid var(--tx-border);
     border-radius: var(--radius-xl) var(--radius-xl) 0 0;
     box-shadow: 0 -8px 32px rgba(0,0,0,0.5);
     transform: translateY(100%);
@@ -305,7 +305,7 @@
     content: '';
     width: 36px;
     height: 4px;
-    background: var(--vt-border-light);
+    background: var(--tx-border-light);
     border-radius: 2px;
   }
 
@@ -316,8 +316,8 @@
     bottom: 76px; /* just above bottom nav */
     right: 16px;
     z-index: 1035;
-    background: var(--vt-gold-gradient);
-    color: var(--vt-black);
+    background: var(--tx-gold-gradient);
+    color: var(--tx-black);
     border: none;
     border-radius: var(--radius-pill);
     padding: 12px 20px;
@@ -336,8 +336,8 @@
   }
 
   .btn-view-order .order-badge {
-    background: var(--vt-black);
-    color: var(--vt-gold);
+    background: var(--tx-black);
+    color: var(--tx-gold);
     border-radius: var(--radius-pill);
     font-size: 12px;
     font-weight: 700;
@@ -468,7 +468,7 @@
     max-height: none;
     border-radius: 0;
     box-shadow: none;
-    border-right: 1px solid var(--vt-border);
+    border-right: 1px solid var(--tx-border);
     border-top: none;
   }
 
