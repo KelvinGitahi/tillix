@@ -1,7 +1,7 @@
--- Viva Trends POS — VPS Mirror Schema (MySQL / MariaDB)
+-- Tillix POS — VPS Mirror Schema (MySQL / MariaDB)
 -- Updated to match current SQLite schema (schema.sql)
 -- Run once on your remote VPS:
---   mysql -u vtsync_user -p vtsync < schema_mysql_vps.sql
+--   mysql -u tillix_user -p tillix < schema_mysql_vps.sql
 --
 -- NOTE: This schema mirrors only the tables relevant to sync.
 -- Tables that are local-only (appointments, settings, sync_log, etc.)
@@ -16,7 +16,7 @@ CREATE TABLE IF NOT EXISTS users (
     id INT PRIMARY KEY,
     name VARCHAR(255) NOT NULL,
     phone VARCHAR(50),
-    role VARCHAR(20) NOT NULL DEFAULT 'stylist',
+    role VARCHAR(20) NOT NULL DEFAULT 'staff',
     is_active TINYINT NOT NULL DEFAULT 1,
     created_at DATETIME,
     updated_at DATETIME
@@ -80,6 +80,7 @@ CREATE TABLE IF NOT EXISTS products (
     category_id INT,
     supplier_id INT,
     name VARCHAR(255) NOT NULL,
+    sku VARCHAR(100),
     cost_price DECIMAL(12,2) DEFAULT 0,
     sell_price DECIMAL(12,2) NOT NULL,
     stock_qty INT DEFAULT 0,
@@ -115,7 +116,7 @@ CREATE TABLE IF NOT EXISTS orders (
     tax_amount DECIMAL(12,2) DEFAULT 0,
     total DECIMAL(12,2) NOT NULL DEFAULT 0,
     tip_amount DECIMAL(12,2) DEFAULT 0,
-    tip_stylist_id INT,
+    tip_staff_id INT,
     status VARCHAR(20) NOT NULL DEFAULT 'completed',
     void_reason TEXT,
     notes TEXT,
@@ -131,7 +132,7 @@ CREATE TABLE IF NOT EXISTS order_items (
     item_type VARCHAR(20) NOT NULL,
     item_id INT NOT NULL,
     item_name VARCHAR(255) NOT NULL,
-    stylist_id INT,
+    staff_id INT,
     qty INT NOT NULL DEFAULT 1,
     unit_price DECIMAL(12,2) NOT NULL,
     line_total DECIMAL(12,2) NOT NULL,
@@ -192,7 +193,7 @@ CREATE INDEX IF NOT EXISTS idx_orders_status     ON orders(status);
 CREATE INDEX IF NOT EXISTS idx_orders_client     ON orders(client_id);
 CREATE INDEX IF NOT EXISTS idx_orders_user       ON orders(user_id);
 CREATE INDEX IF NOT EXISTS idx_oi_order          ON order_items(order_id);
-CREATE INDEX IF NOT EXISTS idx_oi_stylist        ON order_items(stylist_id);
+CREATE INDEX IF NOT EXISTS idx_oi_staff         ON order_items(staff_id);
 CREATE INDEX IF NOT EXISTS idx_payments_order    ON payments(order_id);
 CREATE INDEX IF NOT EXISTS idx_clients_phone     ON clients(phone);
 CREATE INDEX IF NOT EXISTS idx_services_category ON services(category_id);

@@ -1,6 +1,6 @@
 <?php
 /**
- * Database connection singleton (PDO + SQLite)
+ * Tillix — Database connection singleton (PDO + SQLite)
  */
 
 require_once __DIR__ . '/../config.php';
