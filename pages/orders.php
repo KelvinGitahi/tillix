@@ -8,7 +8,7 @@
     </div>
 
     <!-- Filters -->
-    <div class="px-4 py-3 border-bottom" style="border-color:var(--vt-border) !important;">
+    <div class="px-4 py-3 border-bottom" style="border-color:var(--tx-border) !important;">
         <div class="filter-bar">
             <div>
                 <label class="form-label mb-1">From</label>
@@ -91,7 +91,7 @@
             <div class="modal-body">
                 <div class="d-flex justify-content-between align-items-center mb-4">
                     <span style="font-size:18px;">Total to Pay</span>
-                    <span style="font-size:24px; font-weight:700; color:var(--vt-gold);" id="checkoutTotal">KSh 0</span>
+                    <span style="font-size:24px; font-weight:700; color:var(--tx-gold);" id="checkoutTotal">KSh 0</span>
                 </div>
 
                 <!-- Payment Method -->

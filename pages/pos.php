@@ -9,8 +9,8 @@ $db = getDB();
 // Fetch active categories
 $categories = $db->query("SELECT * FROM categories WHERE is_active = 1 ORDER BY sort_order, name")->fetchAll();
 
-// Fetch active stylists for assignment dropdown
-$stylists = $db->query("SELECT id, name FROM users WHERE is_active = 1 AND role IN ('stylist', 'admin', 'cashier') ORDER BY name")->fetchAll();
+// Fetch active staff for assignment dropdown
+$staff = $db->query("SELECT id, name FROM users WHERE is_active = 1 AND role IN ('staff', 'admin', 'cashier') ORDER BY name")->fetchAll();
 ?>
 
 <div class="pos-layout">
@@ -38,10 +38,10 @@ $stylists = $db->query("SELECT id, name FROM users WHERE is_active = 1 AND role 
         </div>
 
         <!-- Client selector -->
-        <div class="px-3 py-2 border-top border-secondary" style="border-color: var(--vt-border) !important;">
+        <div class="px-3 py-2 border-top border-secondary" style="border-color: var(--tx-border) !important;">
             <div class="d-flex align-items-center gap-2">
                 <i class="bi bi-person text-muted-custom"></i>
-                <select class="form-select form-select-sm stylist-select flex-grow-1" id="orderClient" style="max-width:none; font-size:13px;">
+                <select class="form-select form-select-sm staff-select flex-grow-1" id="orderClient" style="max-width:none; font-size:13px;">
                     <option value="">Walk-in (no client)</option>
                 </select>
                 <button class="btn btn-sm btn-outline-gold" id="btnQuickAddClient" title="Add new client">
@@ -51,13 +51,13 @@ $stylists = $db->query("SELECT id, name FROM users WHERE is_active = 1 AND role 
         </div>
 
         <!-- Discount row -->
-        <div class="px-3 py-2 border-top" style="border-color: var(--vt-border) !important;" id="discountRow">
+        <div class="px-3 py-2 border-top" style="border-color: var(--tx-border) !important;" id="discountRow">
             <div class="d-flex align-items-center gap-2">
                 <i class="bi bi-tag text-muted-custom"></i>
-                <select class="form-select form-select-sm stylist-select" id="discountType" style="width:80px;">
+                <select class="form-select form-select-sm staff-select" id="discountType" style="width:80px;">
                     <option value="">None</option>
                     <option value="percent">%</option>
-                    <option value="fixed">KSh</option>
+                    <option value="fixed"><?= CURRENCY_SYMBOL ?></option>
                 </select>
                 <input type="number" class="form-control form-control-sm" id="discountValue" placeholder="0" style="width:80px; font-size:13px;" min="0">
             </div>
@@ -67,15 +67,15 @@ $stylists = $db->query("SELECT id, name FROM users WHERE is_active = 1 AND role 
         <div class="order-totals" id="orderTotals">
             <div class="total-row">
                 <span class="total-label">Subtotal</span>
-                <span class="total-amount" id="orderSubtotal">KSh 0</span>
+                <span class="total-amount" id="orderSubtotal"><?= CURRENCY_SYMBOL ?> 0</span>
             </div>
             <div class="total-row d-none" id="discountDisplay">
                 <span class="total-label">Discount</span>
-                <span class="total-amount text-success" id="orderDiscount">- KSh 0</span>
+                <span class="total-amount text-success" id="orderDiscount">- <?= CURRENCY_SYMBOL ?> 0</span>
             </div>
             <div class="total-row grand-total">
                 <span class="total-label">Total</span>
-                <span class="total-amount" id="orderTotal">KSh 0</span>
+                <span class="total-amount" id="orderTotal"><?= CURRENCY_SYMBOL ?> 0</span>
             </div>
         </div>
 
@@ -128,7 +128,7 @@ $stylists = $db->query("SELECT id, name FROM users WHERE is_active = 1 AND role 
                 <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
             </div>
             <div class="modal-body">
-                <div class="checkout-total" id="checkoutTotal">KSh 0</div>
+                <div class="checkout-total" id="checkoutTotal"><?= CURRENCY_SYMBOL ?> 0</div>
 
                 <!-- Payment method selection -->
                 <label class="form-label">Payment Method</label>
@@ -174,23 +174,10 @@ $stylists = $db->query("SELECT id, name FROM users WHERE is_active = 1 AND role 
                         <input type="number" class="form-control form-control-sm" id="splitCard" placeholder="0" min="0">
                     </div>
                     <div class="text-end mt-1">
-                        <small class="text-muted-custom">Remaining: <strong id="splitRemaining">KSh 0</strong></small>
+                        <small class="text-muted-custom">Remaining: <strong id="splitRemaining"><?= CURRENCY_SYMBOL ?> 0</strong></small>
                     </div>
                 </div>
 
-                <!-- Tip (optional) -->
-                <div class="mt-3">
-                    <label class="form-label">Tip (optional)</label>
-                    <div class="d-flex gap-2">
-                        <input type="number" class="form-control form-control-sm" id="tipAmount" placeholder="0" min="0" style="width:120px;">
-                        <select class="form-select form-select-sm stylist-select" id="tipStylist" style="max-width:none; flex:1;" <?php echo (getCurrentUser()['role'] === 'stylist') ? 'disabled' : ''; ?>>
-                            <option value="">Tip for...</option>
-                            <?php foreach ($stylists as $s): ?>
-                                <option value="<?php echo $s['id']; ?>" <?php echo ((getCurrentUser()['role'] === 'stylist') && ($s['id'] === getCurrentUser()['id'])) ? 'selected' : ''; ?>><?php echo clean($s['name']); ?></option>
-                            <?php endforeach; ?>
-                        </select>
-                    </div>
-                </div>
 
                 <!-- Order note -->
                 <div class="mt-3">
@@ -251,7 +238,7 @@ $stylists = $db->query("SELECT id, name FROM users WHERE is_active = 1 AND role 
 <!-- Hidden data for JS -->
 <script>
     window._posData = {
-        stylists: <?php echo json_encode($stylists); ?>,
+        staff: <?php echo json_encode($staff); ?>,
         categories: <?php echo json_encode($categories); ?>
     };
 </script>

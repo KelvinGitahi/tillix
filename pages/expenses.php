@@ -5,7 +5,7 @@
         <button class="btn btn-gold btn-sm" id="btnAddExpense"><i class="bi bi-plus-lg me-1"></i> Add Expense</button>
     </div>
 
-    <div class="px-4 py-3 border-bottom" style="border-color:var(--vt-border) !important;">
+    <div class="px-4 py-3 border-bottom" style="border-color:var(--tx-border) !important;">
         <div class="filter-bar">
             <div><label class="form-label mb-1">From</label><input type="date" class="form-control" id="expFrom"></div>
             <div><label class="form-label mb-1">To</label><input type="date" class="form-control" id="expTo"></div>

@@ -24,7 +24,7 @@
                 <div class="mb-3"><label class="form-label">Name *</label><input type="text" class="form-control" id="sfName"></div>
                 <div class="mb-3"><label class="form-label">Phone</label><input type="tel" class="form-control" id="sfPhone"></div>
                 <div class="mb-3"><label class="form-label">Role *</label>
-                    <select class="form-select" id="sfRole"><option value="stylist">Stylist</option><option value="cashier">Cashier</option><option value="admin">Admin</option></select>
+                    <select class="form-select" id="sfRole"><option value="staff">Staff</option><option value="cashier">Cashier</option><option value="admin">Admin</option></select>
                 </div>
                 <div class="mb-3"><label class="form-label" id="sfPinLabel">PIN * (4-6 digits)</label><input type="password" class="form-control" id="sfPin" maxlength="6" placeholder="Enter PIN"></div>
                 <div class="mb-2 d-none" id="sfActiveRow">

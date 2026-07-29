@@ -9,7 +9,7 @@
             <div class="col-md-6">
                 <div class="vt-card">
                     <h6 class="vt-card-title mb-3"><i class="bi bi-building me-2"></i>Business Info</h6>
-                    <div class="mb-3"><label class="form-label">Salon Name</label><input type="text" class="form-control" id="setBizName"></div>
+                    <div class="mb-3"><label class="form-label">Business Name</label><input type="text" class="form-control" id="setBizName"></div>
                     <div class="mb-3"><label class="form-label">Address</label><input type="text" class="form-control" id="setBizAddr"></div>
                     <div class="mb-3"><label class="form-label">Phone</label><input type="tel" class="form-control" id="setBizPhone"></div>
                     <div class="mb-3"><label class="form-label">Email</label><input type="email" class="form-control" id="setBizEmail"></div>
@@ -41,8 +41,23 @@
             <div class="col-md-6">
                 <div class="vt-card">
                     <h6 class="vt-card-title mb-3"><i class="bi bi-cloud-download me-2"></i>Backup</h6>
-                    <p style="font-size:14px; color:var(--vt-text-muted);">Download a copy of the database for safekeeping.</p>
+                    <p style="font-size:14px; color:var(--tx-text-muted);">Download a copy of the database for safekeeping.</p>
                     <a href="/?page=api/settings&action=backup" class="btn btn-outline-gold" download><i class="bi bi-download me-1"></i> Download Backup</a>
+                </div>
+            </div>
+
+            <!-- Modules -->
+            <div class="col-md-6">
+                <div class="vt-card">
+                    <h6 class="vt-card-title mb-3"><i class="bi bi-grid me-2"></i>Modules</h6>
+                    <div class="mb-3">
+                        <label class="form-label">Enable Services Module</label>
+                        <select class="form-select" id="setServicesEnabled">
+                            <option value="0">Disabled</option>
+                            <option value="1">Enabled</option>
+                        </select>
+                        <small style="color:var(--tx-text-muted);">Toggle services separately from products.</small>
+                    </div>
                 </div>
             </div>
 
@@ -69,7 +84,7 @@
                         </div>
                         <div class="col-md-4">
                             <label class="form-label">VPS URL</label>
-                            <input type="url" class="form-control" id="setVpsUrl" placeholder="https://yourserver.com/viva-vps">
+                            <input type="url" class="form-control" id="setVpsUrl" placeholder="https://yourserver.com/tillix-vps">
                         </div>
                         <div class="col-md-4">
                             <label class="form-label">API Key (shared secret)</label>
@@ -86,15 +101,15 @@
                         </div>
                         <div class="col-md-8">
                             <label class="form-label">Last Sync Status</label>
-                            <div id="syncLastStatus" style="font-size:13px; color:var(--vt-text-muted); padding-top:8px;">Not yet synced</div>
+                            <div id="syncLastStatus" style="font-size:13px; color:var(--tx-text-muted); padding-top:8px;">Not yet synced</div>
                         </div>
                     </div>
 
-                    <div class="mt-3 p-3 rounded" style="background:rgba(212,168,67,0.06); border:1px solid rgba(212,168,67,0.15); font-size:12px; color:var(--vt-text-muted);">
+                    <div class="mt-3 p-3 rounded" style="background:rgba(212,168,67,0.06); border:1px solid rgba(212,168,67,0.15); font-size:12px; color:var(--tx-text-muted);">
                         <i class="bi bi-info-circle me-1 text-gold"></i>
                         The local POS pushes changes to your VPS every N minutes when online.
-                        The VPS must have <code style="color:var(--vt-gold);">api/receive.php</code> deployed and the MySQL schema imported.
-                        See <code style="color:var(--vt-gold);">database/schema_mysql_vps.sql</code> for the VPS schema.
+                        The VPS must have <code style="color:var(--tx-gold);">api/receive.php</code> deployed and the MySQL schema imported.
+                        See <code style="color:var(--tx-gold);">database/schema_mysql_vps.sql</code> for the VPS schema.
                     </div>
                 </div>
             </div>

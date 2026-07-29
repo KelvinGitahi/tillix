@@ -38,9 +38,9 @@ if (!$order) { echo '<p>Order not found</p>'; exit; }
 
 // Items
 $items = $db->prepare("
-    SELECT oi.*, u.name as stylist_name
+    SELECT oi.*, u.name as staff_name
     FROM order_items oi
-    LEFT JOIN users u ON oi.stylist_id = u.id
+    LEFT JOIN users u ON oi.staff_id = u.id
     WHERE oi.order_id = ?
 ");
 $items->execute([$id]);
@@ -176,7 +176,7 @@ $taxEnabled = getSetting($db, 'tax_enabled', '0') === '1';
         }
 
         .items-table tbody td.item-name { max-width: 140px; }
-        .items-table tbody td.item-stylist {
+        .items-table tbody td.item-staff {
             font-size: 10px;
             color: #888;
         }
@@ -312,7 +312,7 @@ $taxEnabled = getSetting($db, 'tax_enabled', '0') === '1';
 <div class="receipt">
     <!-- Header -->
     <div class="receipt-header">
-        <div class="logo">VT</div>
+        <div class="logo">TX</div>
         <h1><?php echo htmlspecialchars($rcHeader); ?></h1>
         <?php if ($bizAddress): ?>
             <p><?php echo htmlspecialchars($bizAddress); ?></p>
@@ -350,8 +350,8 @@ $taxEnabled = getSetting($db, 'tax_enabled', '0') === '1';
                 <tr>
                     <td class="item-name">
                         <?php echo htmlspecialchars($item['item_name']); ?>
-                        <?php if ($item['stylist_name']): ?>
-                            <br><span class="item-stylist">by <?php echo htmlspecialchars($item['stylist_name']); ?></span>
+                        <?php if ($item['staff_name']): ?>
+                            <br><span class="item-staff">by <?php echo htmlspecialchars($item['staff_name']); ?></span>
                         <?php endif; ?>
                     </td>
                     <td style="text-align:center;"><?php echo $item['qty']; ?></td>
@@ -436,7 +436,7 @@ $taxEnabled = getSetting($db, 'tax_enabled', '0') === '1';
     <!-- Footer -->
     <div class="receipt-footer">
         <?php echo htmlspecialchars($rcFooter); ?>
-        <strong>Viva Trends Salon & Spa</strong>
+        <strong>Tillix Retail POS</strong>
     </div>
 </div>
 

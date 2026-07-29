@@ -6,7 +6,7 @@
 
     <!-- Sub-tabs -->
     <div class="px-4 py-2 border-bottom d-flex justify-content-between align-items-center"
-        style="border-color:var(--vt-border) !important;">
+        style="border-color:var(--tx-border) !important;">
         <ul class="vt-tabs" id="prodTabs">
             <li class="vt-tab active" data-tab="products" onclick="Products.switchTab('products')">Products</li>
             <li class="vt-tab" data-tab="categories" onclick="Products.switchTab('categories')">Categories</li>
@@ -30,8 +30,8 @@
             </div>
             <div class="modal-body">
                 <input type="hidden" id="saProductId">
-                <div class="mb-2" style="font-size:13px; color:var(--vt-text-muted);">Product: <strong
-                        id="saProductName" style="color:var(--vt-text);"></strong></div>
+                <div class="mb-2" style="font-size:13px; color:var(--tx-text-muted);">Product: <strong
+                        id="saProductName" style="color:var(--tx-text);"></strong></div>
                 <div class="mb-3">
                     <label class="form-label">Movement Type *</label>
                     <select class="form-select" id="saType">

@@ -6,7 +6,7 @@
 
     <!-- Sub-tabs -->
     <div class="px-4 py-2 border-bottom d-flex justify-content-between align-items-center"
-        style="border-color:var(--vt-border) !important;">
+        style="border-color:var(--tx-border) !important;">
         <ul class="vt-tabs" id="svcTabs">
             <li class="vt-tab active" data-tab="services" onclick="Services.switchTab('services')">Services</li>
             <li class="vt-tab" data-tab="categories" onclick="Services.switchTab('categories')">Categories</li>

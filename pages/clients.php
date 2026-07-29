@@ -5,7 +5,7 @@
         <button class="btn btn-gold btn-sm" id="btnAddClient"><i class="bi bi-person-plus me-1"></i> Add Client</button>
     </div>
 
-    <div class="px-4 py-3 border-bottom" style="border-color:var(--vt-border) !important;">
+    <div class="px-4 py-3 border-bottom" style="border-color:var(--tx-border) !important;">
         <div class="search-wrapper" style="max-width:400px;">
             <i class="bi bi-search"></i>
             <input type="text" class="form-control" id="clientSearch" placeholder="Search by name, phone, or email..." style="padding-left:40px; border-radius:50px;">
