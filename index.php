@@ -1,6 +1,6 @@
 <?php
 /**
- * Viva Trends Salon POS — Main Entry Point / Router
+ * Tillix — Retail POS — Main Entry Point / Router
  */
 
 require_once __DIR__ . '/config.php';
@@ -72,8 +72,8 @@ $currentUser = getCurrentUser();
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="theme-color" content="#D4A843">
-    <meta name="description" content="Viva Trends Salon & Spa — Point of Sale">
-    <title>Viva Trends POS</title>
+    <meta name="description" content="Tillix — Retail Point of Sale">
+    <title>Tillix POS</title>
 
     <!-- PWA Manifest -->
     <link rel="manifest" href="/manifest.json">
@@ -108,10 +108,10 @@ $currentUser = getCurrentUser();
         <!-- Sidebar Navigation (visible when logged in) -->
         <nav id="sidebar" class="sidebar <?php echo $isLoggedIn ? '' : 'd-none'; ?>">
             <div class="sidebar-brand">
-                <div class="brand-icon">VT</div>
+                <div class="brand-icon">TX</div>
                 <div class="brand-text">
-                    <span class="brand-name">Viva Trends</span>
-                    <span class="brand-sub">Salon & Spa</span>
+                    <span class="brand-name">Tillix</span>
+                    <span class="brand-sub">Retail POS</span>
                 </div>
             </div>
 
@@ -150,7 +150,7 @@ $currentUser = getCurrentUser();
                 <li class="nav-divider admin-only <?php echo isAdmin() ? '' : 'd-none'; ?>"></li>
                 <li class="admin-only <?php echo isAdmin() ? '' : 'd-none'; ?>">
                     <a href="#services" class="nav-link" data-page="services">
-                        <i class="bi bi-scissors"></i>
+                        <i class="bi bi-tags"></i>
                         <span>Services</span>
                     </a>
                 </li>
@@ -170,12 +170,6 @@ $currentUser = getCurrentUser();
                     <a href="#suppliers" class="nav-link" data-page="suppliers">
                         <i class="bi bi-building"></i>
                         <span>Suppliers</span>
-                    </a>
-                </li>
-                <li class="admin-only <?php echo isAdmin() ? '' : 'd-none'; ?>">
-                    <a href="#appointments" class="nav-link" data-page="appointments">
-                        <i class="bi bi-calendar-event"></i>
-                        <span>Appointments</span>
                     </a>
                 </li>
                 <li class="admin-only <?php echo isAdmin() ? '' : 'd-none'; ?>">
@@ -233,7 +227,7 @@ $currentUser = getCurrentUser();
         window.APP = {
             isLoggedIn: <?php echo $isLoggedIn ? 'true' : 'false'; ?>,
             user: <?php echo $currentUser ? json_encode($currentUser) : 'null'; ?>,
-            currency: '<?php echo VT_CURRENCY_SYMBOL; ?>',
+            currency: '<?php echo CURRENCY_SYMBOL; ?>',
         };
     </script>
 

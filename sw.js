@@ -1,5 +1,5 @@
-// Viva Trends POS — Service Worker (offline caching)
-const CACHE_NAME = 'viva-pos-v1';
+// Tillix POS — Service Worker (offline caching)
+const CACHE_NAME = 'tillix-v1';
 const STATIC_ASSETS = [
     '/',
     '/assets/css/app.css',

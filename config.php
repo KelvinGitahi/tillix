@@ -1,17 +1,17 @@
 <?php
 /**
- * Viva Trends Salon POS — Configuration
+ * Tillix — Retail POS Configuration
  */
 
 // App info
-define('APP_NAME', 'Viva Trends');
-define('APP_VERSION', '1.0.0');
-define('APP_TAGLINE', 'Salon & Spa');
+define('APP_NAME', 'Tillix');
+define('APP_VERSION', '2.0.0');
+define('APP_TAGLINE', 'Retail POS');
 
 // Paths
 define('BASE_PATH', __DIR__);
 define('DATA_PATH', BASE_PATH . '/data');
-define('DB_FILE', DATA_PATH . '/salon_pos.db');
+define('DB_FILE', DATA_PATH . '/tillix.db');
 
 // Server
 define('APP_PORT', 8080);
@@ -24,14 +24,14 @@ define('PIN_MAX_LENGTH', 6);
 
 // Currency
 define('CURRENCY_CODE', 'KES');
-define('VT_CURRENCY_SYMBOL', 'KSh');
+define('CURRENCY_SYMBOL', 'KSh');
 
 // Tax (VAT in Kenya = 16%, disabled by default)
 define('TAX_ENABLED', false);
 define('TAX_RATE', 16);
 
 // Order number prefix
-define('ORDER_PREFIX', 'VT');
+define('ORDER_PREFIX', 'TLX');
 
 // Timezone
 date_default_timezone_set('Africa/Nairobi');

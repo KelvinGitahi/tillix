@@ -1,8 +1,8 @@
 <!-- Login Screen — PIN Pad -->
 <div class="login-screen">
     <div class="login-card">
-        <div class="login-logo">VT</div>
-        <h1 class="login-title">Viva Trends</h1>
+        <div class="login-logo">TX</div>
+        <h1 class="login-title">Tillix</h1>
         <p class="login-subtitle">Enter your PIN to continue</p>
 
         <div class="pin-display" id="pinDisplay">

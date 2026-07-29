@@ -1,7 +1,7 @@
 @echo off
-title Viva Trends POS
+title Tillix POS
 echo ========================================
-echo   Viva Trends Salon POS - Starting...
+echo   Tillix Retail POS - Starting...
 echo ========================================
 echo.
 
@@ -32,7 +32,7 @@ start /b "" php -S localhost:%PHP_PORT% -t "%APP_DIR%" >nul 2>&1
 timeout /t 2 /nobreak >nul
 
 :: Open in Chrome app mode (PWA-like)
-echo [3/3] Opening Viva Trends POS...
+echo [3/3] Opening Tillix POS...
 echo.
 
 :: Try to find Chrome

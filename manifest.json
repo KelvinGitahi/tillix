@@ -1,7 +1,7 @@
 {
-    "name": "Viva Trends POS",
-    "short_name": "Viva POS",
-    "description": "Viva Trends Salon & Spa — Point of Sale",
+    "name": "Tillix POS",
+    "short_name": "Tillix",
+    "description": "Tillix — Retail Point of Sale",
     "start_url": "/",
     "display": "standalone",
     "background_color": "#0D0D0D",
