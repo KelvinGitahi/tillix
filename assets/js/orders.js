@@ -1,5 +1,5 @@
 /**
- * Viva Trends POS — Orders Page Logic
+ * Tillix POS — Orders Page Logic
  */
 
 const Orders = {
@@ -140,12 +140,12 @@ const Orders = {
                     </div>
                 </div>
                 <table class="table table-dark-custom table-sm">
-                    <thead><tr><th>Item</th><th>Stylist</th><th>Qty</th><th>Price</th><th>Total</th></tr></thead>
+                    <thead><tr><th>Item</th><th>Staff</th><th>Qty</th><th>Price</th><th>Total</th></tr></thead>
                     <tbody>
                         ${o.items.map(i => `
                             <tr>
                                 <td>${i.item_name}</td>
-                                <td>${i.stylist_name || '—'}</td>
+                                <td>${i.staff_name || '—'}</td>
                                 <td>${i.qty}</td>
                                 <td>${App.money(i.unit_price)}</td>
                                 <td>${App.money(i.line_total)}</td>
@@ -157,7 +157,6 @@ const Orders = {
                     <div style="min-width:200px;">
                         <div class="total-row"><span class="total-label">Subtotal</span><span>${App.money(o.subtotal)}</span></div>
                         ${o.discount_value > 0 ? `<div class="total-row"><span class="total-label">Discount</span><span class="text-success">-${App.money(o.discount_value)}${o.discount_type === 'percent' ? '%' : ''}</span></div>` : ''}
-                        ${o.tip_amount > 0 ? `<div class="total-row"><span class="total-label">Tip</span><span>${App.money(o.tip_amount)}</span></div>` : ''}
                         <div class="total-row grand-total"><span class="total-label">Total</span><span class="total-amount">${App.money(o.total)}</span></div>
                     </div>
                 </div>
@@ -285,7 +284,7 @@ const Orders = {
 
         const el = document.getElementById('splitRemaining');
         el.textContent = App.money(Math.abs(rem));
-        el.style.color = rem === 0 ? 'var(--vt-success)' : (rem < 0 ? 'var(--vt-danger)' : 'var(--vt-text-muted)');
+        el.style.color = rem === 0 ? 'var(--tx-success)' : (rem < 0 ? 'var(--tx-danger)' : 'var(--tx-text-muted)');
     },
 
     getSelectedPaymentMethod() {

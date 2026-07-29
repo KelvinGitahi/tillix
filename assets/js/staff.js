@@ -1,5 +1,5 @@
 /**
- * Viva Trends POS — Staff Management
+ * Tillix POS — Staff Management
  */
 const Staff = {
     init() {
@@ -30,7 +30,7 @@ const Staff = {
         document.getElementById('sfId').value = '';
         document.getElementById('sfName').value = '';
         document.getElementById('sfPhone').value = '';
-        document.getElementById('sfRole').value = 'stylist';
+        document.getElementById('sfRole').value = 'staff';
         document.getElementById('sfPin').value = '';
         document.getElementById('sfPinLabel').textContent = 'PIN * (4-6 digits)';
         document.getElementById('sfActiveRow').classList.add('d-none');

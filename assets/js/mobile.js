@@ -1,5 +1,5 @@
 /**
- * Viva Trends POS — Mobile UI Controller
+ * Tillix POS — Mobile UI Controller
  *
  * Bug fixes in this version:
  *  1. Bottom nav was showing on the login screen — now hidden until onLogin fires.

@@ -1,5 +1,5 @@
 /**
- * Viva Trends POS — Clients Page Logic
+ * Tillix POS — Clients Page Logic
  */
 
 const Clients = {
@@ -121,7 +121,7 @@ const Clients = {
                     <div class="col-3"><div class="stat-card text-center"><div class="stat-label">Visits</div><div class="stat-value" style="font-size:22px;">${s.total_visits || 0}</div></div></div>
                     <div class="col-3"><div class="stat-card text-center"><div class="stat-label">Total Spent</div><div class="stat-value" style="font-size:22px;">${App.money(s.total_spend || 0)}</div></div></div>
                     <div class="col-3"><div class="stat-card text-center"><div class="stat-label">Avg Spend</div><div class="stat-value" style="font-size:22px;">${App.money(s.avg_spend || 0)}</div></div></div>
-                    <div class="col-3"><div class="stat-card text-center"><div class="stat-label">Favourite</div><div class="stat-value" style="font-size:14px; color:var(--vt-text);">${c.favourite_service}</div></div></div>
+                    <div class="col-3"><div class="stat-card text-center"><div class="stat-label">Favourite</div><div class="stat-value" style="font-size:14px; color:var(--tx-text);">${c.favourite_service}</div></div></div>
                 </div>
 
                 ${c.notes ? `<div class="mb-4"><strong class="text-muted-custom" style="font-size:12px;">NOTES</strong><p style="font-size:14px;">${c.notes}</p></div>` : ''}

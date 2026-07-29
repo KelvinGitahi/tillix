@@ -1,5 +1,5 @@
 /**
- * Viva Trends POS — Settings + Sync Management
+ * Tillix POS — Settings + Sync Management
  */
 const Settings = {
     init() {
@@ -63,12 +63,12 @@ const Settings = {
                 if (resp.last_log) {
                     const log = resp.last_log;
                     const isOk = log.status === 'success';
-                    const color = isOk ? 'var(--vt-success)' : 'var(--vt-danger)';
+                    const color = isOk ? 'var(--tx-success)' : 'var(--tx-danger)';
                     detail.innerHTML = `
                         <span style="color:${color}; font-weight:600;">${isOk ? '✓' : '✗'} ${log.status}</span>
                         &nbsp;·&nbsp; ${log.records_synced} records
                         &nbsp;·&nbsp; ${App.formatDateTime(log.synced_at)}
-                        ${log.error_message ? `<br><span style="color:var(--vt-danger); font-size:11px;">${log.error_message}</span>` : ''}
+                        ${log.error_message ? `<br><span style="color:var(--tx-danger); font-size:11px;">${log.error_message}</span>` : ''}
                     `;
                 } else {
                     detail.textContent = resp.last_sync_at

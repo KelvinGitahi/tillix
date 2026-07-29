@@ -1,5 +1,5 @@
 /**
- * Viva Trends POS — Point of Sale Screen Logic
+ * Tillix POS — Point of Sale Screen Logic
  */
 
 const POS = {
@@ -71,13 +71,7 @@ const POS = {
     // Returns the display icon for a catalog item based on category name
     itemIcon(item) {
         if (item.type === 'product') return '📦';
-        const cat = item.category_name || '';
-        if (cat.includes('Hair'))   return '💇';
-        if (cat.includes('Beauty')) return '💄';
-        if (cat.includes('Nail'))   return '💅';
-        if (cat.includes('Spa'))    return '🧖';
-        if (cat.includes('Drink'))  return '🥤';
-        return '✨';
+        return '🏷️';
     },
 
     // Renders a single service/product card HTML string
@@ -164,11 +158,11 @@ const POS = {
         if (btnCheckout) btnCheckout.disabled = false;
         if (btnPark) btnPark.disabled = false;
 
-        const stylists = window._posData?.stylists || [];
+        const staffMembers = window._posData?.staff || [];
 
         list.innerHTML = this.items.map((item, idx) => {
-            const stylistOptions = stylists.map(s =>
-                `<option value="${s.id}" ${item.stylist_id == s.id ? 'selected' : ''}>${s.name}</option>`
+            const staffOptions = staffMembers.map(s =>
+                `<option value="${s.id}" ${item.staff_id == s.id ? 'selected' : ''}>${s.name}</option>`
             ).join('');
 
             return `
@@ -176,9 +170,9 @@ const POS = {
                     <div class="order-item-info">
                         <div class="order-item-name">${item.name}</div>
                         <div class="order-item-meta">
-                            <select class="stylist-select" onchange="POS.setStylist(${idx}, this.value)" ${window.APP.user.role === 'stylist' ? 'disabled' : ''}>
-                                <option value="">Assign stylist</option>
-                                ${stylistOptions}
+                            <select class="staff-select" onchange="POS.setStaff(${idx}, this.value)" ${window.APP.user.role === 'staff' ? 'disabled' : ''}>
+                                <option value="">Assign staff</option>
+                                ${staffOptions}
                             </select>
                         </div>
                     </div>
@@ -249,7 +243,7 @@ const POS = {
                 name: item.name,
                 unit_price: item.price,
                 qty: 1,
-                stylist_id: window.APP.user.role === 'stylist' ? window.APP.user.id : null,
+                staff_id: window.APP.user.role === 'staff' ? window.APP.user.id : null,
                 notes: ''
             });
         }
@@ -281,9 +275,9 @@ const POS = {
         this.renderOrder();
     },
 
-    setStylist(idx, stylistId) {
+    setStaff(idx, staffId) {
         if (this.items[idx]) {
-            this.items[idx].stylist_id = stylistId || null;
+            this.items[idx].staff_id = staffId || null;
         }
     },
 
@@ -311,8 +305,6 @@ const POS = {
         document.getElementById('checkoutTotal').textContent = App.money(total);
         document.getElementById('splitPayment').checked = false;
         document.getElementById('splitPaymentInputs').classList.add('d-none');
-        document.getElementById('tipAmount').value = '';
-        document.getElementById('tipStylist').value = '';
         document.getElementById('orderNote').value = '';
         document.getElementById('splitMpesa').value = '';
         document.getElementById('splitCash').value = '';
@@ -393,8 +385,6 @@ const POS = {
             client_id: document.getElementById('orderClient')?.value || null,
             discount_type: discType || null,
             discount_value: discVal,
-            tip_amount: parseFloat(document.getElementById('tipAmount')?.value) || 0,
-            tip_stylist_id: document.getElementById('tipStylist')?.value || null,
             payments: payments,
             notes: document.getElementById('orderNote')?.value || '',
             status: 'completed'
@@ -408,7 +398,7 @@ const POS = {
             const resp = await App.api('orders', orderData, 'POST');
             if (resp.success) {
                 bootstrap.Modal.getInstance(document.getElementById('checkoutModal'))?.hide();
-                const printLink = `<a href="/?page=receipt&id=${resp.order_id}" target="_blank" style="color:var(--vt-gold); text-decoration:underline; font-size:12px; margin-left:8px;"><i class="bi bi-printer"></i> Print</a>`;
+                const printLink = `<a href="/?page=receipt&id=${resp.order_id}" target="_blank" style="color:var(--tx-gold); text-decoration:underline; font-size:12px; margin-left:8px;"><i class="bi bi-printer"></i> Print</a>`;
                 App.toast(`Sale complete! ${resp.order_number} ${printLink}`, 'success');
                 this.clearOrder();
             } else {
@@ -465,12 +455,12 @@ const POS = {
                 list.innerHTML = '<div class="text-center text-muted-custom py-4">No parked orders</div>';
             } else {
                 list.innerHTML = resp.orders.map(o => `
-                    <div class="d-flex align-items-center justify-content-between p-2 mb-2 rounded" style="background:var(--vt-surface);">
+                    <div class="d-flex align-items-center justify-content-between p-2 mb-2 rounded" style="background:var(--tx-surface);">
                         <div>
                             <div class="fw-semibold" style="font-size:14px;">${o.order_number}</div>
-                            <div style="font-size:12px; color:var(--vt-text-muted);">
+                            <div style="font-size:12px; color:var(--tx-text-muted);">
                                 ${o.client_name || 'Walk-in'} &middot; ${App.money(o.total)}
-                                &middot; <span style="color:var(--vt-text-dim);">${App.formatDateTime(o.created_at)}</span>
+                                &middot; <span style="color:var(--tx-text-dim);">${App.formatDateTime(o.created_at)}</span>
                             </div>
                         </div>
                         <div class="d-flex gap-1">
@@ -500,7 +490,7 @@ const POS = {
                     name: i.item_name,
                     unit_price: i.unit_price,
                     qty: i.qty,
-                    stylist_id: i.stylist_id,
+                    staff_id: i.staff_id,
                     notes: i.notes || ''
                 }));
 

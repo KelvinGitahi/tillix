@@ -1,5 +1,5 @@
 /**
- * Viva Trends POS — Expenses
+ * Tillix POS — Expenses
  */
 const Expenses = {
     categories: [],

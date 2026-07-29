@@ -1,5 +1,5 @@
 /**
- * Viva Trends POS — Reports & Dashboard
+ * Tillix POS — Reports & Dashboard
  */
 const Reports = {
     tab: 'dashboard',
@@ -27,7 +27,7 @@ const Reports = {
         switch (this.tab) {
             case 'dashboard': await this.loadDashboard(content); break;
             case 'sales': await this.loadSales(content); break;
-            case 'stylists': await this.loadStylists(content); break;
+            case 'staff_performance': await this.loadStaffPerformance(content); break;
             case 'services': await this.loadPopularServices(content); break;
             case 'clients': await this.loadClientReport(content); break;
             case 'pnl': await this.loadPnL(content); break;
@@ -45,7 +45,7 @@ const Reports = {
                     <div class="col-md-3"><div class="stat-card"><div class="stat-label">Today's Sales</div><div class="stat-value">${App.money(d.today.revenue)}</div><div class="stat-sub">${d.today.count} orders</div></div></div>
                     <div class="col-md-3"><div class="stat-card"><div class="stat-label">This Week</div><div class="stat-value">${App.money(d.week.revenue)}</div><div class="stat-sub">${d.week.count} orders</div></div></div>
                     <div class="col-md-3"><div class="stat-card"><div class="stat-label">This Month</div><div class="stat-value">${App.money(d.month.revenue)}</div><div class="stat-sub">${d.month.count} orders</div></div></div>
-                    <div class="col-md-3"><div class="stat-card"><div class="stat-label">Month Expenses</div><div class="stat-value" style="color:var(--vt-danger);">${App.money(d.month_expenses)}</div><div class="stat-sub">Net: ${App.money(d.month.revenue - d.month_expenses)}</div></div></div>
+                    <div class="col-md-3"><div class="stat-card"><div class="stat-label">Month Expenses</div><div class="stat-value" style="color:var(--tx-danger);">${App.money(d.month_expenses)}</div><div class="stat-sub">Net: ${App.money(d.month.revenue - d.month_expenses)}</div></div></div>
                 </div>
 
                 <div class="row g-3 mb-4">
@@ -79,7 +79,7 @@ const Reports = {
                         <div class="vt-card">
                             <div class="vt-card-header"><h6 class="vt-card-title text-danger"><i class="bi bi-exclamation-triangle me-1"></i>Low Stock Alerts</h6></div>
                             ${d.low_stock.map(p => `<div class="d-flex justify-content-between mb-1" style="font-size:14px;"><span>${p.name}</span><span class="text-danger fw-bold">${p.stock_qty} left</span></div>`).join('')}
-                        </div>` : '<div class="stat-card text-center"><div class="stat-label">Stock</div><div class="stat-value" style="font-size:16px; color:var(--vt-success);"><i class="bi bi-check-circle me-1"></i>All OK</div></div>'}
+                        </div>` : '<div class="stat-card text-center"><div class="stat-label">Stock</div><div class="stat-value" style="font-size:16px; color:var(--tx-success);"><i class="bi bi-check-circle me-1"></i>All OK</div></div>'}
                     </div>
                 </div>
             `;
@@ -149,7 +149,7 @@ const Reports = {
                 <div class="row g-3 mb-4">
                     <div class="col-4"><div class="stat-card text-center"><div class="stat-label">Orders</div><div class="stat-value" style="font-size:22px;">${t.orders}</div></div></div>
                     <div class="col-4"><div class="stat-card text-center"><div class="stat-label">Revenue</div><div class="stat-value" style="font-size:22px;">${App.money(t.revenue)}</div></div></div>
-                    <div class="col-4"><div class="stat-card text-center"><div class="stat-label">Discounts</div><div class="stat-value" style="font-size:22px; color:var(--vt-pink);">${App.money(t.discounts)}</div></div></div>
+                    <div class="col-4"><div class="stat-card text-center"><div class="stat-label">Discounts</div><div class="stat-value" style="font-size:22px; color:var(--tx-pink);">${App.money(t.discounts)}</div></div></div>
                 </div>
                 <div class="row g-3 mb-4">
                     <div class="col-md-8">
@@ -170,19 +170,19 @@ const Reports = {
         } catch (e) {}
     },
 
-    async loadStylists(el) {
+    async loadStaffPerformance(el) {
         try {
             const resp = await App.api('reports', {
-                action: 'stylists',
+                action: 'staff_performance',
                 date_from: document.getElementById('reportFrom')?.value,
                 date_to: document.getElementById('reportTo')?.value,
             }, 'GET');
             if (!resp.success) return;
 
             el.innerHTML = `
-                <div class="vt-card"><h6 class="vt-card-title mb-3">Stylist Performance</h6>
-                <div class="table-responsive"><table class="table table-dark-custom"><thead><tr><th>Stylist</th><th>Orders</th><th>Services Done</th><th>Revenue</th></tr></thead><tbody>
-                    ${resp.stylists.length > 0 ? resp.stylists.map(s => `<tr><td><strong>${s.name}</strong></td><td>${s.orders}</td><td>${s.services}</td><td><strong class="text-gold">${App.money(s.revenue)}</strong></td></tr>`).join('') : '<tr><td colspan="4" class="text-center text-muted-custom py-3">No data for this period</td></tr>'}
+                <div class="vt-card"><h6 class="vt-card-title mb-3">Staff Performance</h6>
+                <div class="table-responsive"><table class="table table-dark-custom"><thead><tr><th>Staff Member</th><th>Orders</th><th>Services Done</th><th>Revenue</th></tr></thead><tbody>
+                    ${resp.staff && resp.staff.length > 0 ? resp.staff.map(s => `<tr><td><strong>${s.name}</strong></td><td>${s.orders}</td><td>${s.services}</td><td><strong class="text-gold">${App.money(s.revenue)}</strong></td></tr>`).join('') : '<tr><td colspan="4" class="text-center text-muted-custom py-3">No data for this period</td></tr>'}
                 </tbody></table></div></div>`;
         } catch (e) {}
     },
@@ -235,11 +235,11 @@ const Reports = {
             }, 'GET');
             if (!resp.success) return;
 
-            const profitColor = resp.profit >= 0 ? 'var(--vt-success)' : 'var(--vt-danger)';
+            const profitColor = resp.profit >= 0 ? 'var(--tx-success)' : 'var(--tx-danger)';
             el.innerHTML = `
                 <div class="row g-3 mb-4">
-                    <div class="col-4"><div class="stat-card text-center"><div class="stat-label">Revenue</div><div class="stat-value" style="font-size:22px; color:var(--vt-success);">${App.money(resp.revenue)}</div></div></div>
-                    <div class="col-4"><div class="stat-card text-center"><div class="stat-label">Expenses</div><div class="stat-value" style="font-size:22px; color:var(--vt-danger);">${App.money(resp.total_expenses)}</div></div></div>
+                    <div class="col-4"><div class="stat-card text-center"><div class="stat-label">Revenue</div><div class="stat-value" style="font-size:22px; color:var(--tx-success);">${App.money(resp.revenue)}</div></div></div>
+                    <div class="col-4"><div class="stat-card text-center"><div class="stat-label">Expenses</div><div class="stat-value" style="font-size:22px; color:var(--tx-danger);">${App.money(resp.total_expenses)}</div></div></div>
                     <div class="col-4"><div class="stat-card text-center"><div class="stat-label">Net Profit</div><div class="stat-value" style="font-size:22px; color:${profitColor};">${App.money(resp.profit)}</div></div></div>
                 </div>
                 ${resp.expenses_by_category.length > 0 ? `

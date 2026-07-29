@@ -1,5 +1,5 @@
 /**
- * Viva Trends POS — Suppliers Management
+ * Tillix POS — Suppliers Management
  */
 const Suppliers = {
     init() {

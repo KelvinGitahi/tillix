@@ -1,5 +1,5 @@
 /**
- * Viva Trends POS — Core Application JS
+ * Tillix POS — Core Application JS
  * Navigation, utilities, and shared functions
  */
 
@@ -108,7 +108,7 @@ const App = {
             case 'services': if (typeof Services !== 'undefined') Services.init(); break;
             case 'products': if (typeof Products !== 'undefined') Products.init(); break;
             case 'suppliers': if (typeof Suppliers !== 'undefined') Suppliers.init(); break;
-            case 'appointments': if (typeof Appointments !== 'undefined') Appointments.init(); break;
+
             case 'expenses': if (typeof Expenses !== 'undefined') Expenses.init(); break;
             case 'reports': if (typeof Reports !== 'undefined') Reports.init(); break;
             case 'settings': if (typeof Settings !== 'undefined') Settings.init(); break;

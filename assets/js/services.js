@@ -1,5 +1,5 @@
 /**
- * Viva Trends POS — Services & Products Management
+ * Tillix POS — Services & Products Management
  */
 const Services = {
     tab: 'services',
@@ -62,7 +62,7 @@ const Services = {
                 this.suppliers = respSup.suppliers || [];
                 if (!respProd.success) return;
                 if (respProd.products.length === 0) {
-                    content.innerHTML = '<div class="empty-state"><i class="bi bi-box-seam"></i><h5>No products yet</h5><p>Add products you sell at the salon.</p></div>';
+                    content.innerHTML = '<div class="empty-state"><i class="bi bi-box-seam"></i><h5>No products yet</h5><p>Add products you sell at your store.</p></div>';
                     return;
                 }
                 content.innerHTML = `<div class="table-responsive"><table class="table table-dark-custom table-hover"><thead><tr><th>Product</th><th>Cost</th><th>Sell Price</th><th>Stock</th><th>Status</th><th></th></tr></thead><tbody>
@@ -148,7 +148,7 @@ const Services = {
                         <thead><tr><th>Date</th><th>Product</th><th>Type</th><th>Qty</th><th>Reason</th><th>By</th></tr></thead>
                         <tbody>
                             ${resp.movements.map(m => {
-                const qtyColor = m.qty > 0 ? 'var(--vt-success)' : 'var(--vt-danger)';
+                const qtyColor = m.qty > 0 ? 'var(--tx-success)' : 'var(--tx-danger)';
                 const typeBadge = m.type === 'purchase' ? 'badge-completed' :
                     m.type === 'sale' ? 'badge-cash' :
                         m.type === 'used' ? 'badge-card' : 'badge-parked';
