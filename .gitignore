@@ -2,3 +2,4 @@ data/
 *.code-workspace
 changes.patch
 *.zip
+config.local.php

@@ -4,15 +4,19 @@
  */
 
 require_once __DIR__ . '/connection.php';
+require_once __DIR__ . '/../includes/db_helpers.php';
 
 function migrate(): void {
     $db = getDB();
-    
-    // Run schema
-    $schema = file_get_contents(__DIR__ . '/schema.sql');
+    $schemaFile = __DIR__ . '/schema.sql';
+
+    if (dbDriver() === 'mysql') {
+        $schemaFile = __DIR__ . '/schema_mysql.sql';
+    }
+
+    $schema = file_get_contents($schemaFile);
     $db->exec($schema);
-    
-    // Seed default data if tables are empty
+
     seedDefaults($db);
 }
 
@@ -61,9 +65,8 @@ function seedDefaults(PDO $db): void {
         ['currency_symbol', 'KSh'],
         ['services_enabled', '0'],
     ];
-    $setStmt = $db->prepare("INSERT OR IGNORE INTO settings (key, value) VALUES (?, ?)");
     foreach ($settings as $s) {
-        $setStmt->execute($s);
+        dbInsertIgnore($db, 'settings', ['key' => $s[0], 'value' => $s[1]]);
     }
 }
 

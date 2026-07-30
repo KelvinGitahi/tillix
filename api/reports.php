@@ -66,7 +66,7 @@ switch ($action) {
         $trend = $db->prepare("
             SELECT DATE(created_at) as date, COALESCE(SUM(total), 0) as revenue
             FROM orders
-            WHERE DATE(created_at) >= DATE('now', '-6 days') AND status = 'completed' $whereClause
+            WHERE DATE(created_at) >= ' . dbDateOffset(6) . ' AND status = 'completed' $whereClause
             GROUP BY DATE(created_at)
             ORDER BY date
         ");

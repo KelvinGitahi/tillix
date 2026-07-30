@@ -225,15 +225,7 @@ function fetchChangedPayments(PDO $db, string $lastSync): array {
  * Check if a column exists in a table.
  */
 function columnExists(PDO $db, string $table, string $column): bool {
-    try {
-        $stmt = $db->query("PRAGMA table_info($table)");
-        foreach ($stmt->fetchAll() as $col) {
-            if ($col['name'] === $column) return true;
-        }
-        return false;
-    } catch (Exception $e) {
-        return false;
-    }
+    return dbColumnExists($db, $table, $column);
 }
 
 /**

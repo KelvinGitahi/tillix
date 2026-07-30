@@ -4,6 +4,7 @@
  */
 
 require_once __DIR__ . '/../config.php';
+require_once __DIR__ . '/db_helpers.php';
 
 /**
  * Format amount in Kenyan Shillings
@@ -123,8 +124,7 @@ function getSetting(PDO $db, string $key, string $default = ''): string {
  * Update a setting value
  */
 function setSetting(PDO $db, string $key, string $value): void {
-    $stmt = $db->prepare("INSERT OR REPLACE INTO settings (key, value) VALUES (?, ?)");
-    $stmt->execute([$key, $value]);
+    dbUpsert($db, 'settings', ['key' => $key, 'value' => $value], ['key']);
 }
 
 /**

@@ -95,7 +95,7 @@ switch ($action) {
                 // Deduct stock for products
                 if ($item['item_type'] === 'product') {
                     $db->prepare("UPDATE products SET stock_qty = stock_qty - ? WHERE id = ?")->execute([$qty, $item['item_id']]);
-                    $db->prepare("INSERT INTO stock_movements (product_id, type, qty, reason, user_id) VALUES (?, 'sale', ?, 'Order ' || ?, ?)")->execute([$item['item_id'], -$qty, $orderNumber, $user['id']]);
+                    $db->prepare("INSERT INTO stock_movements (product_id, type, qty, reason, user_id) VALUES (?, 'sale', ?, " . dbConcat(["'Order '", '?']) . ", ?)")->execute([$item['item_id'], -$qty, $orderNumber, $user['id']]);
                 }
             }
             

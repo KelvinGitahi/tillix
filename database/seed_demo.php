@@ -4,6 +4,7 @@
  */
 
 require_once __DIR__ . '/connection.php';
+require_once __DIR__ . '/../includes/db_helpers.php';
 
 function seedDemoData(): void {
     $db = getDB();
@@ -34,9 +35,8 @@ function seedDemoData(): void {
         ['currency_symbol', 'KSh'],
         ['services_enabled', '1'],
     ];
-    $setStmt = $db->prepare("INSERT OR REPLACE INTO settings (key, value) VALUES (?, ?)");
     foreach ($settings as $s) {
-        $setStmt->execute($s);
+        dbUpsert($db, 'settings', ['key' => $s[0], 'value' => $s[1]], ['key']);
     }
 
     // Categories

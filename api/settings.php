@@ -28,16 +28,18 @@ switch ($action) {
         $data = $input['settings'] ?? [];
         if (empty($data)) jsonError('No settings provided');
         
-        $stmt = $db->prepare("INSERT OR REPLACE INTO settings (key, value) VALUES (?, ?)");
         foreach ($data as $key => $value) {
-            $stmt->execute([$key, $value]);
+            dbUpsert($db, 'settings', ['key' => $key, 'value' => $value], ['key']);
         }
         
         jsonSuccess([], 'Settings saved');
         break;
 
     case 'backup':
-        // Return a downloadable DB file path
+        if (dbDriver() === 'mysql') {
+            jsonError('Database backup is not available when using MySQL. Use your hosting control panel or phpMyAdmin to export the database.');
+            break;
+        }
         if (file_exists(DB_FILE)) {
             $backupName = 'tillix_backup_' . date('Y-m-d_His') . '.db';
             header('Content-Type: application/octet-stream');
